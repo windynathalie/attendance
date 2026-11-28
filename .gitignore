@@ -17,6 +17,8 @@
 
 # next.js
 /.next/
+/.open-next/
+/.wrangler/
 /out/
 
 # production
@@ -38,6 +40,8 @@ yarn-error.log*
 
 # vercel
 .vercel
+/.dev.vars
+/.pnpm-store/
 
 # typescript
 *.tsbuildinfo

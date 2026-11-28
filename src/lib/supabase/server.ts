@@ -5,10 +5,10 @@ import { cookies } from "next/headers";
 import { getSupabasePublicConfig } from "./auth";
 
 export async function createSupabaseServerClient() {
-  const { url, anonKey } = getSupabasePublicConfig(process.env);
+  const { url, publishableKey } = getSupabasePublicConfig(process.env);
   const cookieStore = await cookies();
 
-  return createServerClient(url, anonKey, {
+  return createServerClient(url, publishableKey, {
     cookies: {
       getAll() {
         return cookieStore.getAll();

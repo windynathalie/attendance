@@ -11,21 +11,29 @@ import {
 describe("Supabase public configuration", () => {
   it("fails with a clear message when public credentials are missing", () => {
     expect(() => getSupabasePublicConfig({})).toThrow(
-      "Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY",
+      "Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
     );
   });
 
-  it("returns only public Supabase credentials", () => {
+  it("prefers the current publishable key and returns only public Supabase credentials", () => {
     expect(
       getSupabasePublicConfig({
         NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_public-key",
         NEXT_PUBLIC_SUPABASE_ANON_KEY: "public-key",
         SUPABASE_SERVICE_ROLE_KEY: "never-return-this",
       }),
     ).toEqual({
       url: "https://example.supabase.co",
-      anonKey: "public-key",
+      publishableKey: "sb_publishable_public-key",
     });
+  });
+
+  it("accepts the legacy anon key when no publishable key is configured", () => {
+    expect(getSupabasePublicConfig({
+      NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "legacy-public-key",
+    })).toEqual({ url: "https://example.supabase.co", publishableKey: "legacy-public-key" });
   });
 
   it("rejects insecure non-loopback URLs and non-HTTP localhost protocols", () => {

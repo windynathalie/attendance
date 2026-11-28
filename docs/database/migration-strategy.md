@@ -1,13 +1,13 @@
 # Migration Strategy (Proposed)
 
-**Status:** Supabase CLI 3.4.0 is pinned and local `supabase/config.jsonc` is generated. The initial core migration is drafted but has not been applied to PostgreSQL; Docker-compatible runtime and remote project are unavailable.
+**Status:** Supabase CLI 3.4.0 is pinned. Core schema (`20261128000100`), operational tables/storage (`20261128000200`), and registration decision RPC (`20261128000300`) are drafted with pgTAP coverage. The local test command reaches the local database endpoint but PostgreSQL is not running; Docker Desktop is not yet available. No migration has been applied or validated against PostgreSQL or a remote project.
 
 1. Select the application repository, Supabase CLI/version, local database workflow, and CI migration validation. The workspace and CLI version are selected. `pnpm db:start` and `pnpm db:test` still require Docker or a compatible container runtime.
 2. Baseline current schema and data. Inventory active workers and attendance; do not assume existing records are linked to Auth users.
 3. Design an auditable account-linking/onboarding procedure. Preserve attendance and payroll references. Do not enable account-only attendance until linking coverage and exceptions are reviewed.
-4. The drafted `supabase/migrations/20261128000100_core_schema.sql` adds worker/Auth linkage and a pending-profile trigger, admin membership, effective-dated site/schedule/wage configuration, attendance/evidence, audit history, and SELECT-only RLS. Follow-up migrations must add tested command functions, corrections/outbox, and payroll/adjustments.
+4. `20261128000100_core_schema.sql` adds worker/Auth linkage and a pending-profile trigger, admin membership, effective-dated site/schedule/wage configuration, attendance/evidence, audit history, and SELECT-only RLS. `20261128000200_attendance_operations.sql` adds corrections/tokens, email batches/recipients/outbox, payroll periods/lines/adjustments, photo metadata, and private storage policies. `20261128000300_admin_registration_commands.sql` adds atomic registration decisions with audit and notification intent. Attendance, settings, correction, and payroll command functions and concurrency tests remain required.
 5. Prefer additive changes, explicit constraints, and monitored backfills. For large data, separate nullable/additive columns from later validation/NOT NULL enforcement.
-6. Test from empty and representative legacy datasets; test RLS as worker/admin/unauthenticated roles, concurrency, rollback, and backup restoration.
+6. `pnpm db:test` currently fails to connect to `127.0.0.1:54322`; start Docker and run `pnpm db:start`, then `pnpm db:test` and `pnpm db:reset`. Test from empty and representative legacy datasets; test RLS as worker/admin/unauthenticated roles, concurrency, rollback, and backup restoration.
 7. Apply through reviewed CI/release steps with preflight backup, migration serialization, post-migration verification, and rollback/forward-fix plan. Do not set `WORKER_PROFILE_TRIGGER_READY=true` before the trigger and RLS have passed local and target-project verification.
 
 Never apply [`database-schema.sql`](database-schema.sql) or [`rls-policies.sql`](rls-policies.sql) directly: they are conceptual handoff files, not migrations. The initial executable migration has not yet been run against PostgreSQL.

@@ -12,13 +12,14 @@ export async function refreshSupabaseSession(request: NextRequest) {
     return NextResponse.next({ request });
   }
 
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    (!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY && !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)) {
     return NextResponse.next({ request });
   }
 
-  const { url, anonKey } = getSupabasePublicConfig(process.env);
+  const { url, publishableKey } = getSupabasePublicConfig(process.env);
   let response = NextResponse.next({ request });
-  const supabase = createServerClient(url, anonKey, {
+  const supabase = createServerClient(url, publishableKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();
