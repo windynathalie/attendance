@@ -6,6 +6,7 @@ import {
   logoutWithSupabase,
   getEmailConfirmationRedirectTo,
   getPasswordRecoveryRedirectTo,
+  getSupabaseEnvironment,
   requestPasswordResetWithSupabase,
   registerWithSupabase,
   updatePasswordWithSupabase,
@@ -34,7 +35,7 @@ export async function registerWorker(formData: FormData): Promise<AuthActionResu
       fullName: formString(formData, "fullName"),
       email: formString(formData, "email"),
       password: formString(formData, "password"),
-    }, getEmailConfirmationRedirectTo(process.env));
+    }, getEmailConfirmationRedirectTo(getSupabaseEnvironment()));
 
     return result.ok
       ? { success: true, message: result.message, confirmationRequired: true }
@@ -86,7 +87,7 @@ export async function requestPasswordReset(formData: FormData): Promise<AuthActi
     const result = await requestPasswordResetWithSupabase(
       client,
       formString(formData, "email"),
-      getPasswordRecoveryRedirectTo(process.env),
+      getPasswordRecoveryRedirectTo(getSupabaseEnvironment()),
     );
     return { success: true, message: result.message };
   } catch {
