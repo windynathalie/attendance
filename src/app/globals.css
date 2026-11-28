@@ -122,6 +122,89 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .worker-category strong { color: var(--text); }
 .worker-attendance-notice { background: rgb(56 189 248 / 7%); border: 1px solid rgb(56 189 248 / 22%); border-radius: 11px; color: #b7e8fd; font-size: 14px; line-height: 1.6; margin-top: 28px; padding: 14px 16px; }
 
+.admin-page { margin: 0 auto; max-width: 1180px; min-height: 100svh; padding: 0 6.3%; }
+.admin-header { align-items: center; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; min-height: 82px; }
+.admin-content { margin: 58px auto 90px; max-width: 980px; }
+.admin-content > .auth-kicker { margin-bottom: 11px; }
+.admin-title-row { align-items: center; display: flex; gap: 20px; justify-content: space-between; margin-bottom: 30px; }
+.admin-title-row h1 { font-size: clamp(30px, 4vw, 44px); letter-spacing: -.045em; margin: 0; }
+.admin-intro { color: var(--muted); line-height: 1.65; margin: 10px 0 0; }
+.admin-count { background: rgb(56 189 248 / 9%); border: 1px solid rgb(56 189 248 / 25%); border-radius: 999px; color: #b7e8fd; flex: 0 0 auto; font-size: 13px; font-weight: 700; padding: 8px 13px; }
+.registration-list { display: grid; gap: 14px; list-style: none; margin: 0; padding: 0; }
+.registration-card { background: linear-gradient(145deg, rgb(23 30 28 / 92%), rgb(16 22 21 / 96%)); border: 1px solid var(--border); border-radius: 16px; display: grid; gap: 25px; grid-template-columns: minmax(210px, .8fr) minmax(0, 1.5fr); padding: 23px; }
+.registration-identity h2 { font-size: 18px; letter-spacing: -.02em; margin: 1px 0 7px; overflow-wrap: anywhere; }
+.registration-identity a { color: var(--primary); font-size: 13px; overflow-wrap: anywhere; text-underline-offset: 3px; }
+.registration-identity p { color: var(--subtle); font-size: 12px; margin: 13px 0 0; }
+.registration-actions { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.registration-approve-form, .registration-reject-form { align-content: start; background: rgb(9 13 12 / 46%); border: 1px solid var(--border); border-radius: 12px; display: grid; gap: 12px; padding: 14px; }
+.registration-actions .form-field { gap: 7px; }
+.registration-actions .form-field > span { color: var(--muted); font-size: 12px; font-weight: 600; }
+.registration-actions select, .registration-actions textarea { background: var(--surface); border: 1px solid #35413c; border-radius: 9px; color: var(--text); font: inherit; font-size: 14px; min-height: 44px; padding: 10px 12px; width: 100%; }
+.registration-actions textarea { min-height: 68px; resize: vertical; }
+.registration-actions select:focus-visible, .registration-actions textarea:focus-visible { border-color: var(--ring); outline-offset: 2px; }
+.registration-actions .button { min-height: 43px; padding: 0 12px; width: 100%; }
+.registration-actions .button:disabled { cursor: wait; opacity: .7; transform: none; }
+.registration-actions .auth-feedback { font-size: 12px; margin: 0; padding: 9px 10px; }
+.admin-empty-state { align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; display: flex; flex-direction: column; padding: 44px 22px; text-align: center; }
+.admin-empty-mark { align-items: center; background: rgb(34 201 135 / 10%); border: 1px solid rgb(34 201 135 / 30%); border-radius: 50%; color: var(--positive); display: flex; font-size: 18px; height: 42px; justify-content: center; width: 42px; }
+.admin-empty-state h2 { font-size: 18px; margin: 15px 0 0; }
+.admin-empty-state p { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 7px 0 0; }
+.capture-card, .attendance-current, .attendance-history { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; margin-top: 22px; padding: 22px; }
+.capture-card h2, .attendance-current h2, .attendance-history h2 { font-size: 19px; margin: 0; }
+.capture-card > p, .attendance-current > p, .attendance-history > p { color: var(--muted); font-size: 14px; line-height: 1.6; }
+.capture-preview { aspect-ratio: 4 / 3; background: #080c0b; border: 1px solid var(--border); border-radius: 12px; display: grid; max-width: 560px; overflow: hidden; place-items: center; }
+.capture-preview video, .capture-preview img { height: 100%; object-fit: cover; width: 100%; }
+.capture-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.capture-actions .button:disabled { cursor: not-allowed; opacity: .55; }
+.attendance-history ul { display: grid; gap: 8px; list-style: none; margin: 12px 0 0; padding: 0; }
+.attendance-history li { align-items: center; border-bottom: 1px solid var(--border); color: var(--muted); display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; padding: 11px 0; text-transform: capitalize; }
+.attendance-review-card { background: linear-gradient(145deg, rgb(23 30 28 / 92%), rgb(16 22 21 / 96%)); border: 1px solid var(--border); border-radius: 16px; display: grid; gap: 22px; grid-template-columns: minmax(230px, .8fr) minmax(0, 1.4fr); padding: 22px; }
+.review-evidence h3 { font-size: 15px; margin: 0 0 12px; }
+.evidence-item { border-top: 1px solid var(--border); padding: 8px 0; }
+.evidence-item p { color: var(--muted); font-size: 13px; }
+.evidence-item a { color: var(--primary); font-size: 13px; text-underline-offset: 3px; }
+.review-actions { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 14px; }
+.review-actions form { align-content: start; background: rgb(9 13 12 / 46%); border: 1px solid var(--border); border-radius: 12px; display: grid; gap: 10px; padding: 12px; }
+.review-actions .form-field { gap: 6px; }
+.review-actions .form-field span { color: var(--muted); font-size: 12px; }
+.review-actions textarea { background: var(--surface); border: 1px solid #35413c; border-radius: 9px; color: var(--text); font: inherit; min-height: 60px; padding: 9px; resize: vertical; }
+.review-actions .button:disabled { cursor: wait; opacity: .6; }
+.settings-form { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; display: grid; gap: 18px; margin-top: 22px; padding: 22px; }
+.settings-proposal { background: rgb(250 204 21 / 8%); border: 1px solid rgb(250 204 21 / 28%); border-radius: 10px; color: var(--muted); font-size: 13px; line-height: 1.6; margin: 0; padding: 12px 14px; }
+.settings-proposal strong { color: #f4d76b; }
+.settings-grid { display: grid; gap: 14px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.settings-grid input { background: #101614; border: 1px solid #35413c; border-radius: 9px; color: var(--text); font: inherit; min-height: 44px; padding: 10px 12px; }
+.settings-grid input:focus-visible { border-color: var(--ring); outline-offset: 2px; }
+.settings-confirm { align-items: flex-start; color: var(--muted); display: flex; font-size: 13px; gap: 10px; line-height: 1.5; }
+.settings-confirm input { accent-color: var(--primary); margin-top: 3px; }
+.settings-location { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; }
+.settings-location p { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0; }
+.settings-history { margin-top: 24px; }
+.settings-history h2 { font-size: 18px; margin: 24px 0 10px; }
+.settings-history ul { color: var(--muted); display: grid; gap: 8px; line-height: 1.6; padding-left: 22px; }
+.payroll-kpis { display: grid; gap: 12px; grid-template-columns: repeat(3,minmax(0,1fr)); margin: 24px 0; }
+.payroll-kpis > div { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; display: grid; gap: 7px; padding: 15px; }
+.payroll-kpis span { color: var(--muted); font-size: 13px; }
+.payroll-kpis strong { font-size: 22px; }
+.payroll-build-form { align-items: end; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; display: flex; flex-wrap: wrap; gap: 12px; padding: 16px; }
+.payroll-build-form input { background: #101614; border: 1px solid #35413c; border-radius: 9px; color: var(--text); font: inherit; min-height: 44px; padding: 10px; }
+.payroll-periods { margin: 22px 0; }
+.payroll-periods h2 { font-size: 17px; }
+.payroll-periods ul { color: var(--muted); display: flex; flex-wrap: wrap; gap: 14px 22px; list-style: none; padding: 0; }
+.payroll-periods a, .payroll-locked a { color: var(--primary); text-underline-offset: 3px; }
+.payroll-detail { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; margin-top: 20px; padding: 22px; }
+.payroll-detail h2 { font-size: clamp(20px, 3vw, 28px); margin: 0; }
+.payroll-total { color: var(--positive); font-size: clamp(18px, 3vw, 25px); }
+.payroll-summary { color: var(--muted); font-size: 13px; }
+.payroll-table-wrap { overflow-x: auto; }
+.payroll-table-wrap table { border-collapse: collapse; min-width: 750px; width: 100%; }
+.payroll-table-wrap th, .payroll-table-wrap td { border-bottom: 1px solid var(--border); padding: 11px; text-align: left; white-space: nowrap; }
+.payroll-table-wrap th { color: var(--muted); font-size: 12px; }
+.payroll-table-wrap td { color: var(--text); font-size: 13px; }
+.payroll-lock-form { align-items: center; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin-top: 18px; padding-top: 14px; }
+.payroll-lock-form p, .payroll-locked { color: var(--muted); font-size: 13px; }
+.payroll-locked { margin-top: 18px; }
+
 @media (max-width: 780px) {
   .landing-page { padding: 0 22px; }
   .landing-header { min-height: 72px; }
@@ -134,9 +217,21 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   .feature-card { min-height: 0; }
   .auth-page { padding: 0 22px; }
   .worker-home { padding: 0 22px; }
+  .admin-page { padding: 0 22px; }
   .auth-header { min-height: 72px; }
+  .admin-header { min-height: 72px; }
   .auth-layout { gap: 52px; grid-template-columns: 1fr; max-width: 540px; padding: 56px 0; }
   .auth-aside { align-self: start; }
+}
+
+@media (max-width: 700px) {
+  .admin-content { margin: 42px auto 64px; }
+  .registration-card { grid-template-columns: 1fr; }
+  .registration-actions { grid-template-columns: 1fr; }
+  .attendance-review-card { grid-template-columns: 1fr; }
+  .review-actions { grid-template-columns: 1fr; }
+  .settings-grid { grid-template-columns: 1fr; }
+  .payroll-kpis { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 480px) {

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { signOutAndRedirect } from "@/app/actions/logout";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { describeWorkerStatus, type WorkerLifecycleStatus } from "@/lib/auth/worker-status";
+import { AttendanceCapture } from "@/components/attendance/attendance-capture";
 
 const workerStatuses = new Set<WorkerLifecycleStatus>([
   "pending",
@@ -31,7 +32,7 @@ export default async function WorkerHomePage({ searchParams }: WorkerHomePagePro
 
   const { data: worker, error } = await supabase
     .from("workers")
-    .select("full_name, status, worker_type")
+    .select("id, full_name, status, worker_type")
     .eq("auth_user_id", authUserId)
     .maybeSingle();
 
@@ -45,6 +46,16 @@ export default async function WorkerHomePage({ searchParams }: WorkerHomePagePro
     : worker.worker_type === "laborer"
       ? "Laborer"
       : null;
+  const { data: attendanceHistory } = status.canAttend
+    ? await supabase.from("attendance_days")
+      .select("id, work_date, status, clock_in_at, clock_out_at, counted_payable_seconds, earned_rupiah, rejection_reason")
+      .eq("worker_id", worker.id)
+      .order("work_date", { ascending: false }).limit(7)
+    : { data: [] };
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
+  const todayRecord = attendanceHistory?.find((entry) => entry.work_date === today);
 
   return (
     <main className="worker-home">
@@ -73,9 +84,25 @@ export default async function WorkerHomePage({ searchParams }: WorkerHomePagePro
         <p className="worker-status-description">{status.description}</p>
         {category && <p className="worker-category">Worker category <strong>{category}</strong></p>}
         {status.canAttend && (
-          <div className="worker-attendance-notice">
-            Attendance capture will appear here after site and schedule setup is complete.
-          </div>
+          <>
+            <div className="worker-attendance-notice">Times are recorded by the server. Only approved attendance is included in payroll.</div>
+            {!todayRecord && <AttendanceCapture eventKind="clock_in" />}
+            {todayRecord?.status === "in_progress" && <AttendanceCapture eventKind="clock_out" />}
+            {todayRecord && <div className="attendance-current" aria-live="polite">
+              <h2>Today’s attendance · {todayRecord.status.replaceAll("_", " ")}</h2>
+              <p>Clock-in {new Date(todayRecord.clock_in_at).toLocaleTimeString("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })} WIB
+                {todayRecord.clock_out_at ? ` · Clock-out ${new Date(todayRecord.clock_out_at).toLocaleTimeString("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })} WIB` : ""}</p>
+              {todayRecord.rejection_reason && <p>Review note: {todayRecord.rejection_reason}</p>}
+            </div>}
+            <section className="attendance-history" aria-labelledby="history-title">
+              <h2 id="history-title">Recent attendance</h2>
+              {attendanceHistory?.length ? <ul>{attendanceHistory.map((entry) => <li key={entry.id}>
+                <span>{new Date(`${entry.work_date}T12:00:00`).toLocaleDateString("en-GB", { timeZone: "Asia/Jakarta", dateStyle: "medium" })}</span>
+                <span>{entry.status.replaceAll("_", " ")}</span>
+                {entry.counted_payable_seconds != null && <span>{(entry.counted_payable_seconds / 3600).toFixed(2)} payable h</span>}
+              </li>)}</ul> : <p>No attendance records yet.</p>}
+            </section>
+          </>
         )}
       </section>
     </main>
