@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AdminNavigation } from "@/components/admin/admin-navigation";
 import { dateInTimeZone } from "@/lib/dates/site-local";
 import { requireAdmin } from "@/lib/auth/guards";
 import { WorkerManagementForm } from "@/components/admin/worker-management-form";
@@ -26,10 +26,7 @@ export default async function AdminWorkersPage() {
   }
 
   return <main className="admin-page">
-    <header className="admin-header">
-      <Link className="wordmark" href="/admin/workers" aria-label="Workforce Attendance administrator"><span className="wordmark-mark" aria-hidden="true">W</span><span>WORKFORCE <span className="wordmark-light">ATTENDANCE</span></span></Link>
-      <nav aria-label="Administrator"><Link className="nav-link" href="/admin/registrations">Registrations</Link><Link className="nav-link" href="/admin/attendance">Attendance review</Link><Link className="nav-link" href="/admin/payroll">Payroll</Link><Link className="nav-link" href="/admin/settings">Settings</Link></nav>
-    </header>
+    <AdminNavigation />
     <section className="admin-content" aria-labelledby="workers-title">
       <p className="auth-kicker">Administrator</p>
       <div className="admin-title-row"><div><h1 id="workers-title">Worker directory</h1><p className="admin-intro">Review worker status and category history. Changes are audited and do not rewrite attendance snapshots.</p></div><span className="admin-count">{workers?.length ?? 0} workers</span></div>
