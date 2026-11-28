@@ -1,0 +1,116 @@
+"use server";
+
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  loginWithSupabase,
+  logoutWithSupabase,
+  getEmailConfirmationRedirectTo,
+  getPasswordRecoveryRedirectTo,
+  requestPasswordResetWithSupabase,
+  registerWithSupabase,
+  updatePasswordWithSupabase,
+} from "@/lib/supabase/auth";
+
+export type AuthActionResult =
+  | { success: true; message: string; confirmationRequired?: true; redirectTo?: string }
+  | { success: false; error: string };
+
+function formString(formData: FormData, key: string): string {
+  const value = formData.get(key);
+  return typeof value === "string" ? value : "";
+}
+
+export async function registerWorker(formData: FormData): Promise<AuthActionResult> {
+  if (process.env.WORKER_PROFILE_TRIGGER_READY !== "true") {
+    return {
+      success: false,
+      error: "Worker registration is not enabled until the database profile setup is applied.",
+    };
+  }
+
+  try {
+    const client = await createSupabaseServerClient();
+    const result = await registerWithSupabase(client, {
+      fullName: formString(formData, "fullName"),
+      email: formString(formData, "email"),
+      password: formString(formData, "password"),
+    }, getEmailConfirmationRedirectTo(process.env));
+
+    return result.ok
+      ? { success: true, message: result.message, confirmationRequired: true }
+      : { success: false, error: result.message };
+  } catch {
+    return {
+      success: false,
+      error: "Account registration is temporarily unavailable. Please try again later.",
+    };
+  }
+}
+
+export async function signInWorker(formData: FormData): Promise<AuthActionResult> {
+  try {
+    const client = await createSupabaseServerClient();
+    const result = await loginWithSupabase(
+      client,
+      formString(formData, "email"),
+      formString(formData, "password"),
+    );
+
+    return result.ok
+      ? { success: true, message: result.message, redirectTo: "/worker" }
+      : { success: false, error: result.message };
+  } catch {
+    return {
+      success: false,
+      error: "Sign-in is temporarily unavailable. Please try again later.",
+    };
+  }
+}
+
+export async function signOutWorker(): Promise<AuthActionResult> {
+  try {
+    const client = await createSupabaseServerClient();
+    const result = await logoutWithSupabase(client);
+
+    return result.ok
+      ? { success: true, message: result.message }
+      : { success: false, error: result.message };
+  } catch {
+    return { success: false, error: "We could not sign you out. Please try again." };
+  }
+}
+
+export async function requestPasswordReset(formData: FormData): Promise<AuthActionResult> {
+  try {
+    const client = await createSupabaseServerClient();
+    const result = await requestPasswordResetWithSupabase(
+      client,
+      formString(formData, "email"),
+      getPasswordRecoveryRedirectTo(process.env),
+    );
+    return { success: true, message: result.message };
+  } catch {
+    return {
+      success: false,
+      error: "Password reset is temporarily unavailable. Please try again later.",
+    };
+  }
+}
+
+export async function updatePassword(formData: FormData): Promise<AuthActionResult> {
+  try {
+    const client = await createSupabaseServerClient();
+    const result = await updatePasswordWithSupabase(
+      client,
+      formString(formData, "password"),
+    );
+    return result.ok
+      ? { success: true, message: result.message }
+      : { success: false, error: result.message };
+  } catch {
+    return {
+      success: false,
+      error: "We could not update your password. Try again.",
+    };
+  }
+}
