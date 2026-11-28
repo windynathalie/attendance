@@ -65,6 +65,17 @@ export function AttendanceCapture({ eventKind }: Props) {
     }, "image/jpeg", 0.86);
   }
 
+  function cancelCapture() {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setPhoto(null);
+    setPhotoUrl(null);
+    setIdempotencyKey("");
+    setLocation(null);
+    setMessage({});
+  }
+
   function submit() {
     if (!photo || !location) {
       setMessage({ error: "Capture a photo and confirm your location before continuing." });
@@ -87,7 +98,7 @@ export function AttendanceCapture({ eventKind }: Props) {
   return (
     <section className="capture-card" aria-labelledby="capture-title">
       <h2 id="capture-title">{eventKind === "clock_in" ? "Record clock-in" : "Record clock-out"}</h2>
-      <p>Use the live camera and allow device location. The server checks the site boundary and records the official time.</p>
+      <p>Use the live camera and allow device location when prompted. Photos are not selected from your gallery. The server checks the site boundary and records the official time.</p>
       <div className="capture-preview">
         <video ref={videoRef} autoPlay muted playsInline aria-label="Live camera preview" style={{ display: photo ? "none" : undefined }} />
         {photo && photoUrl && <Image src={photoUrl} alt="Captured attendance preview" width={640} height={480} unoptimized />}
@@ -97,6 +108,7 @@ export function AttendanceCapture({ eventKind }: Props) {
         {photo ? <button className="button button-secondary" type="button" onClick={() => { setPhoto(null); setPhotoUrl(null); setIdempotencyKey(""); }}>Retake photo</button> : <button className="button button-secondary" type="button" onClick={takePhoto}>Capture photo</button>}
         <button className="button button-secondary" type="button" onClick={locate}>{location ? `Location ready (±${Math.round(location.coords.accuracy)} m)` : "Get device location"}</button>
         <button className="button button-primary" type="button" disabled={!photo || !location || busy} onClick={submit}>{busy ? "Submitting…" : eventKind === "clock_in" ? "Clock in" : "Clock out"}</button>
+        <button className="button button-secondary" type="button" disabled={busy} onClick={cancelCapture}>Cancel capture</button>
       </div>
       {message.error && <p className="auth-feedback auth-error" role="alert">{message.error}</p>}
       {message.success && <p className="auth-feedback auth-success" role="status">{message.success}</p>}
