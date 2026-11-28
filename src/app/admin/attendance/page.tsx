@@ -19,7 +19,7 @@ export default async function AdminAttendancePage() {
   }));
 
   return <main className="admin-page">
-    <AdminNavigation />
+    <AdminNavigation currentPath="/admin/attendance" />
     <section className="admin-content" aria-labelledby="attendance-title">
       <p className="auth-kicker">Administrator</p>
       <div className="admin-title-row"><div><h1 id="attendance-title">Attendance review</h1><p className="admin-intro">Review accepted clock-in and clock-out evidence. Photos expire from the page after five minutes.</p></div><span className="admin-count">{records.length} awaiting review</span></div>
