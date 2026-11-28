@@ -8,7 +8,7 @@ describe("AdminNavigation", () => {
   afterEach(cleanup);
 
   it("keeps every admin destination available from the shared navigation", () => {
-    render(<AdminNavigation />);
+    render(<AdminNavigation currentPath="/admin/registrations" />);
     const navigation = within(screen.getByRole("navigation", { name: "Administrator" }));
 
     expect(navigation.getByRole("link", { name: "Registrations" })).toHaveAttribute("href", "/admin/registrations");
@@ -17,5 +17,15 @@ describe("AdminNavigation", () => {
     expect(navigation.getByRole("link", { name: "Payroll" })).toHaveAttribute("href", "/admin/payroll");
     expect(navigation.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/admin/settings");
     expect(navigation.getByRole("link", { name: "Worker view" })).toHaveAttribute("href", "/worker");
+    expect(navigation.getByRole("link", { name: "Registrations" })).toHaveAttribute("aria-current", "page");
+    expect(navigation.getByRole("link", { name: "Workers" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("marks the currently selected section", () => {
+    render(<AdminNavigation currentPath="/admin/payroll" />);
+    const navigation = within(screen.getByRole("navigation", { name: "Administrator" }));
+
+    expect(navigation.getByRole("link", { name: "Payroll" })).toHaveAttribute("aria-current", "page");
+    expect(navigation.getByRole("link", { name: "Settings" })).not.toHaveAttribute("aria-current");
   });
 });

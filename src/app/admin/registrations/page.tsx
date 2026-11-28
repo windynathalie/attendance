@@ -12,7 +12,7 @@ export default async function RegistrationsPage() {
 
   return (
     <main className="admin-page">
-      <AdminNavigation />
+      <AdminNavigation currentPath="/admin/registrations" />
 
       <section className="admin-content" aria-labelledby="registrations-title">
         <p className="auth-kicker">Administrator</p>

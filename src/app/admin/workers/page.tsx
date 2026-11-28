@@ -26,7 +26,7 @@ export default async function AdminWorkersPage() {
   }
 
   return <main className="admin-page">
-    <AdminNavigation />
+    <AdminNavigation currentPath="/admin/workers" />
     <section className="admin-content" aria-labelledby="workers-title">
       <p className="auth-kicker">Administrator</p>
       <div className="admin-title-row"><div><h1 id="workers-title">Worker directory</h1><p className="admin-intro">Review worker status and category history. Changes are audited and do not rewrite attendance snapshots.</p></div><span className="admin-count">{workers?.length ?? 0} workers</span></div>
