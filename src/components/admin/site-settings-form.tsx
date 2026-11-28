@@ -11,7 +11,38 @@ export function SiteSettingsForm({ today }: { today: string }) {
   const [state, action, pending] = useActionState(save, null);
   const latitudeRef = useRef<HTMLInputElement>(null);
   const longitudeRef = useRef<HTMLInputElement>(null);
+  const effectiveFromRef = useRef<HTMLInputElement>(null);
+  const timezoneRef = useRef<HTMLInputElement>(null);
+  const lastValidTimezoneRef = useRef("Asia/Jakarta");
   const [locationNote, setLocationNote] = useState("");
+
+  function localDateInTimezone(timezone: string): string {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const value = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+    return `${value("year")}-${value("month")}-${value("day")}`;
+  }
+
+  function syncEffectiveDateWithTimezone() {
+    const nextTimezone = timezoneRef.current?.value.trim();
+    if (!nextTimezone) return;
+
+    try {
+      const oldTimezone = lastValidTimezoneRef.current;
+      const oldToday = localDateInTimezone(oldTimezone);
+      const nextToday = localDateInTimezone(nextTimezone);
+      if (effectiveFromRef.current?.value === oldToday) {
+        effectiveFromRef.current.value = nextToday;
+      }
+      lastValidTimezoneRef.current = nextTimezone;
+    } catch {
+      // Leave the date as entered; the server reports invalid IANA timezones.
+    }
+  }
 
   function useCurrentPosition() {
     setLocationNote("Requesting device location…");
@@ -29,12 +60,12 @@ export function SiteSettingsForm({ today }: { today: string }) {
     <p className="settings-proposal"><strong>Proposed starting values:</strong> Asia/Jakarta, 08:00–17:00, 12:00–13:00 unpaid break, 100 m geofence, 30 m GPS accuracy, 480 payable minutes. Review these with the site owner. Wages and site coordinates have no default.</p>
     <div className="settings-grid">
       <label className="form-field"><span>Site name</span><input name="siteName" required maxLength={120} /></label>
-      <label className="form-field"><span>Effective from</span><input name="effectiveFrom" type="date" defaultValue={today} required /></label>
+      <label className="form-field"><span>Effective from</span><input ref={effectiveFromRef} name="effectiveFrom" type="date" defaultValue={today} required /></label>
       <label className="form-field"><span>Latitude</span><input ref={latitudeRef} name="latitude" type="number" min={-90} max={90} step="any" required /></label>
       <label className="form-field"><span>Longitude</span><input ref={longitudeRef} name="longitude" type="number" min={-180} max={180} step="any" required /></label>
       <label className="form-field"><span>Geofence radius (m)</span><input name="radiusMeters" type="number" min={10} max={1000} defaultValue={100} required /></label>
       <label className="form-field"><span>Max GPS accuracy (m)</span><input name="maxAccuracyMeters" type="number" min={1} max={100} defaultValue={30} required /></label>
-      <label className="form-field"><span>Timezone (IANA)</span><input name="timezone" defaultValue="Asia/Jakarta" required /></label>
+      <label className="form-field"><span>Timezone (IANA)</span><input ref={timezoneRef} name="timezone" defaultValue="Asia/Jakarta" onBlur={syncEffectiveDateWithTimezone} required /></label>
       <label className="form-field"><span>Work starts</span><input name="scheduleStart" type="time" defaultValue="08:00" required /></label>
       <label className="form-field"><span>Work ends</span><input name="scheduleEnd" type="time" defaultValue="17:00" required /></label>
       <label className="form-field"><span>Scheduled payable minutes</span><input name="payableMinutes" type="number" min={1} defaultValue={480} required /></label>
@@ -51,3 +82,4 @@ export function SiteSettingsForm({ today }: { today: string }) {
     {state && <p className={`auth-feedback ${"success" in state ? "auth-success" : "auth-error"}`} role={"success" in state ? "status" : "alert"}>{"success" in state ? state.success : state.error}</p>}
   </form>;
 }
+

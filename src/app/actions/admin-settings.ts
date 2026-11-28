@@ -58,7 +58,14 @@ export async function saveSiteSettings(_state: SettingsActionState, data: FormDa
       p_builder_daily_wage: builderWage,
       p_laborer_daily_wage: laborerWage,
     });
-    if (error) return { error: /already starts|overlap|cannot be in the past|valid|invalid|cannot/i.test(error.message) ? error.message : "Settings could not be saved. Check date ranges and values, then retry." };
+    if (error) {
+      const knownValidationError = /already starts|overlap|cannot be in the past|valid|invalid|cannot|breaks|schedule/i.test(error.message);
+      return {
+        error: knownValidationError
+          ? error.message
+          : `Settings could not be saved (${error.code ?? "database error"}). Check the effective date and whether settings already exist for that date.`,
+      };
+    }
     revalidatePath("/admin/settings");
     revalidatePath("/worker");
     return { success: "Site, schedule, and wage settings saved." };
@@ -66,3 +73,4 @@ export async function saveSiteSettings(_state: SettingsActionState, data: FormDa
     return { error: "Administrator access is required to change site settings." };
   }
 }
+
