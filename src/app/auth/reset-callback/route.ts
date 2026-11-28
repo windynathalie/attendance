@@ -1,6 +1,7 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   getAuthCallbackDestination,
+  getSupabaseEnvironment,
   getSupabaseSiteOrigin,
 } from "@/lib/supabase/auth";
 import { NextRequest, NextResponse } from "next/server";
@@ -8,7 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 export async function GET(request: NextRequest) {
   let siteOrigin: string;
   try {
-    siteOrigin = getSupabaseSiteOrigin(process.env);
+    siteOrigin = getSupabaseSiteOrigin(getSupabaseEnvironment());
   } catch {
     return new Response("Password recovery is not configured.", { status: 503 });
   }

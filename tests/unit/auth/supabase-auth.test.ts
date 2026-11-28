@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   getEmailConfirmationRedirectTo,
+  getSupabaseEnvironment,
   getSupabasePublicConfig,
   loginWithSupabase,
   logoutWithSupabase,
@@ -9,6 +10,22 @@ import {
 } from "../../../src/lib/supabase/auth";
 
 describe("Supabase public configuration", () => {
+  it("reads each public setting through an explicit environment reference", () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "legacy_test");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://attendance.example");
+
+    expect(getSupabaseEnvironment()).toEqual({
+      NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "legacy_test",
+      NEXT_PUBLIC_SITE_URL: "https://attendance.example",
+    });
+
+    vi.unstubAllEnvs();
+  });
+
   it("fails with a clear message when public credentials are missing", () => {
     expect(() => getSupabasePublicConfig({})).toThrow(
       "Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",

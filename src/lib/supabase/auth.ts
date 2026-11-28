@@ -55,6 +55,19 @@ export type SafeAuthResult =
   | { ok: true; message: string }
   | { ok: false; message: string };
 
+/**
+ * Read each public setting through a static property reference so Next.js can
+ * inline the NEXT_PUBLIC_* values into server bundles during the production build.
+ */
+export function getSupabaseEnvironment(): Record<string, string | undefined> {
+  return {
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+  };
+}
+
 export function getSupabasePublicConfig(
   env: Record<string, string | undefined>,
 ): { url: string; publishableKey: string } {

@@ -2,10 +2,10 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { getSupabasePublicConfig } from "./auth";
+import { getSupabaseEnvironment, getSupabasePublicConfig } from "./auth";
 
 export async function createSupabaseServerClient() {
-  const { url, publishableKey } = getSupabasePublicConfig(process.env);
+  const { url, publishableKey } = getSupabasePublicConfig(getSupabaseEnvironment());
   const cookieStore = await cookies();
 
   return createServerClient(url, publishableKey, {
