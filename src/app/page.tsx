@@ -28,10 +28,6 @@ export default function Home() {
         </Link>
         <nav aria-label="Main navigation" className="landing-nav">
           <Link className="nav-link" href="/admin-sign-in">Admin sign in</Link>
-          <Link className="nav-link" href="/login">Sign in</Link>
-          <Link className="button button-small button-primary" href="/register">
-            Register as a worker
-          </Link>
         </nav>
       </header>
 
@@ -47,8 +43,8 @@ export default function Home() {
             <Link className="button button-primary" href="/register">
               Register as a worker
             </Link>
-            <Link className="button button-secondary" href="/login">
-              Sign in
+            <Link className="hero-login-link" href="/login">
+              Already registered? Worker sign in
             </Link>
           </div>
           <p className="hero-note">
