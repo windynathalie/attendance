@@ -4,6 +4,9 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-28",
   "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "WORKER_PROFILE_TRIGGER_READY": "true"
+  },
   "workers_dev": true,
   "assets": {
     "directory": ".open-next/assets",
