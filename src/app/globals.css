@@ -227,14 +227,18 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 
 @media (max-width: 780px) {
   .landing-page { padding: 0 22px; }
-  .landing-header { min-height: 72px; }
-  .hero { gap: 36px; grid-template-columns: 1fr; min-height: auto; padding: 70px 0 56px; }
-  .hero h1 { font-size: clamp(42px, 11vw, 62px); }
+  .hero { gap: 32px; grid-template-columns: 1fr; min-height: auto; padding: 52px 0 48px; }
+  .hero h1 { font-size: clamp(36px, 10vw, 58px); line-height: 1.08; }
   .hero-description { font-size: 16px; }
-  .status-card { max-width: 560px; }
+  .status-card { max-width: 560px; padding: 22px; }
+  .process-list { margin-top: 20px; }
+  .process-list li { gap: 12px; padding: 15px 0; }
   .section-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
   .feature-grid { grid-template-columns: 1fr; }
-  .feature-card { min-height: 0; }
+  .feature-section { padding: 46px 0 50px; }
+  .feature-card { min-height: 0; padding: 20px; }
+  .feature-card h3 { margin-top: 12px; }
+  .landing-footer { align-items: flex-start; flex-direction: column; gap: 6px; justify-content: center; line-height: 1.55; padding: 18px 0; }
   .auth-page { padding: 0 22px; }
   .worker-home { padding: 0 22px; }
   .admin-page { padding: 0 22px; }
@@ -245,6 +249,18 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 @media (max-width: 700px) {
+  .landing-page { padding: 0 18px; }
+  .landing-header { align-items: stretch; flex-direction: column; gap: 12px; justify-content: center; padding: 14px 0 12px; }
+  .landing-header > .wordmark { align-self: flex-start; }
+  .landing-nav { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .landing-nav .nav-link { align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; display: inline-flex; justify-content: center; min-height: 44px; padding: 0 8px; text-align: center; }
+  .landing-nav .button { grid-column: 1 / -1; min-height: 46px; width: 100%; }
+  .hero-actions { flex-direction: column; gap: 9px; margin-top: 24px; }
+  .hero-actions .button { min-height: 48px; width: 100%; }
+  .hero-note { line-height: 1.55; }
+  .status-card { border-radius: 16px; padding: 18px; }
+  .feature-section { padding: 38px 0 42px; }
+  .feature-card { padding: 18px; }
   .admin-page { padding: 0 18px; }
   .admin-header { align-items: stretch; flex-direction: column; gap: 10px; justify-content: center; padding: 13px 0 0; }
   .admin-header > .wordmark { align-self: flex-start; }
@@ -282,11 +298,19 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 @media (max-width: 480px) {
   .wordmark { font-size: 13px; gap: 8px; }
   .wordmark-mark { height: 34px; width: 34px; }
-  .landing-nav { gap: 12px; }
   .nav-link { font-size: 13px; }
-  .button-small { min-height: 40px; padding: 0 11px; }
-  .hero-actions .button { flex: 1 1 auto; }
-  .landing-footer { align-items: flex-start; flex-direction: column; gap: 2px; justify-content: center; padding: 15px 0; }
+  .button-small { min-height: 44px; padding: 0 11px; }
+  .landing-page { padding: 0 14px; }
+  .landing-nav .nav-link { padding: 0 5px; }
+  .hero { gap: 28px; padding-top: 42px; }
+  .hero h1 { font-size: clamp(34px, 10.5vw, 48px); }
+  .hero-description { font-size: 15px; line-height: 1.6; margin-top: 16px; }
+  .hero-actions .button { flex: none; }
+  .status-card-heading { align-items: flex-start; gap: 11px; }
+  .status-icon { flex: 0 0 40px; height: 40px; width: 40px; }
+  .status-card h2 { font-size: 16px; }
+  .process-list small { line-height: 1.5; }
+  .feature-card p { font-size: 14px; }
   .auth-header .nav-link { max-width: 120px; text-align: right; }
   .auth-footer { gap: 16px; }
   .admin-page { padding: 0 14px; }
