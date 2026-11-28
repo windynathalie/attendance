@@ -27,6 +27,7 @@ export default function Home() {
           <span>Workforce Attendance</span>
         </Link>
         <nav aria-label="Main navigation" className="landing-nav">
+          <Link className="nav-link" href="/admin-sign-in">Admin sign in</Link>
           <Link className="nav-link" href="/login">Sign in</Link>
           <Link className="button button-small button-primary" href="/register">
             Register as a worker

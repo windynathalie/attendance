@@ -13,7 +13,7 @@ export type AuthFormResult = {
 };
 
 type AuthFormProps = {
-  mode: "register" | "login" | "reset-request" | "reset-password";
+  mode: "register" | "login" | "admin-login" | "reset-request" | "reset-password";
   action: (formData: FormData) => Promise<AuthFormResult>;
   invalidLink?: boolean;
   initialNotice?: string;
@@ -27,13 +27,14 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
   const [success, setSuccess] = useState(initialNotice);
   const errorRef = useRef<HTMLParagraphElement>(null);
   const isRegister = mode === "register";
-  const isLogin = mode === "login";
+  const isAdminLogin = mode === "admin-login";
+  const isLogin = mode === "login" || isAdminLogin;
   const isResetRequest = mode === "reset-request";
   const isResetPassword = mode === "reset-password";
   const title = isRegister
     ? "Create your account"
     : isLogin
-      ? "Sign in"
+      ? isAdminLogin ? "Administrator sign in" : "Worker sign in"
       : isResetRequest
         ? "Reset your password"
         : "Choose a new password";
@@ -88,20 +89,22 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
           <span className="wordmark-mark" aria-hidden="true">W</span>
           <span>Workforce Attendance</span>
         </Link>
-        <Link className="nav-link" href={isRegister ? "/login" : "/register"}>
-          {isRegister ? "Already registered? Sign in" : "New worker? Register"}
+        <Link className="nav-link" href={isRegister || isAdminLogin ? "/login" : "/register"}>
+          {isRegister ? "Already registered? Sign in" : isAdminLogin ? "Worker sign in" : "New worker? Register"}
         </Link>
       </header>
 
       <main className="auth-layout">
         <section className="auth-panel" aria-labelledby="auth-title">
           <div className="auth-intro">
-            <p className="auth-kicker">Worker account</p>
+            <p className="auth-kicker">{isAdminLogin ? "Administrator access" : "Worker account"}</p>
             <h1 id="auth-title">{title}</h1>
             <p>
               {isRegister
                 ? "Use your own name and email. An administrator assigns your work category after review."
-                : isLogin
+                : isAdminLogin
+                  ? "Use the account the site owner gave administrator access. We’ll take you straight to worker registrations."
+                  : isLogin
                   ? "Use the email address and password you registered with."
                   : isResetRequest
                     ? "Enter your account email. We’ll show the same confirmation whether or not it matches an account."
@@ -172,16 +175,22 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
             <button className="button button-primary auth-submit" type="submit" disabled={pending}>
               {pending
                 ? isRegister ? "Creating account…" : isLogin ? "Signing in…" : isResetRequest ? "Sending link…" : "Updating password…"
-                : isRegister ? "Create account" : isLogin ? "Sign in" : isResetRequest ? "Send reset link" : "Update password"}
+                : isRegister ? "Create account" : isAdminLogin ? "Sign in to admin panel" : isLogin ? "Sign in" : isResetRequest ? "Send reset link" : "Update password"}
             </button>
           </form>}
 
           {isLogin && <p className="auth-recovery-link"><Link href="/forgot-password">Forgot password?</Link></p>}
-          {(isRegister || isLogin) && <p className="auth-switch">
-            {isRegister ? "Already have an account? " : "Need an account? "}
-            <Link href={isRegister ? "/login" : "/register"}>
-              {isRegister ? "Sign in" : "Register as a worker"}
-            </Link>
+          {isRegister && <p className="auth-switch">
+            Already have an account? <Link href="/login">Sign in</Link>
+          </p>}
+          {isLogin && !isAdminLogin && <p className="auth-switch">
+            Need an account? <Link href="/register">Register as a worker</Link>
+          </p>}
+          {isLogin && !isAdminLogin && <p className="auth-switch">
+            Site administrator? <Link href="/admin-sign-in">Sign in to admin</Link>
+          </p>}
+          {isAdminLogin && <p className="auth-switch">
+            Worker account? <Link href="/login">Use worker sign-in</Link>
           </p>}
           {(isResetRequest || isResetPassword) && <p className="auth-switch">
             <Link href={isResetPassword && invalidLink ? "/forgot-password" : "/login"}>
@@ -190,7 +199,17 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
           </p>}
         </section>
 
-        <aside className="auth-aside" aria-label="What happens next">
+        <aside className="auth-aside" aria-label={isAdminLogin ? "About administrator access" : "What happens next"}>
+          {isAdminLogin ? <>
+            <p className="auth-aside-label">Administrator portal</p>
+            <h2>Manage your workforce.</h2>
+            <ol className="auth-steps">
+              <li><span className="step-mark" aria-hidden="true">1</span><div><strong>Review registrations</strong><p>Approve new workers and assign their category.</p></div></li>
+              <li><span className="step-mark" aria-hidden="true">2</span><div><strong>Review attendance</strong><p>Check daily records and supporting evidence.</p></div></li>
+              <li><span className="step-mark" aria-hidden="true">3</span><div><strong>Manage the site</strong><p>Set work schedules, wages, and site details.</p></div></li>
+            </ol>
+            <p className="auth-aside-note">Worker accounts need administrator access before they can open this area.</p>
+          </> : <>
           <p className="auth-aside-label">Before your first workday</p>
           <h2>One clear step at a time.</h2>
           <ol className="auth-steps">
@@ -199,6 +218,7 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
             <li><span className="step-mark" aria-hidden="true">3</span><div><strong>Record attendance</strong><p>Once approved, use your device camera and location at the site.</p></div></li>
           </ol>
           <p className="auth-aside-note">Submitted attendance is reviewed before it counts toward payroll.</p>
+          </>}
         </aside>
       </main>
 

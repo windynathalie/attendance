@@ -17,10 +17,11 @@ describe("public home page", () => {
         .every((link) => link.getAttribute("href") === "/register"),
     ).toBe(true);
     expect(
-      screen
-        .getAllByRole("link", { name: /sign in/i })
+      screen.getAllByRole("link")
+        .filter((link) => link.textContent?.trim() === "Sign in")
         .every((link) => link.getAttribute("href") === "/login"),
     ).toBe(true);
+    expect(screen.getByText("Admin sign in").closest("a")).toHaveAttribute("href", "/admin-sign-in");
   });
 
   it("does not present prototype counts as live attendance data", () => {

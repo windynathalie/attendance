@@ -68,6 +68,61 @@ export async function signInWorker(formData: FormData): Promise<AuthActionResult
   }
 }
 
+export async function signInAdmin(formData: FormData): Promise<AuthActionResult> {
+  try {
+    const client = await createSupabaseServerClient();
+    const result = await loginWithSupabase(
+      client,
+      formString(formData, "email"),
+      formString(formData, "password"),
+    );
+
+    if (!result.ok) return { success: false, error: result.message };
+
+    const { data: { user }, error: userError } = await client.auth.getUser();
+    if (userError || !user?.email_confirmed_at) {
+      await client.auth.signOut();
+      return {
+        success: false,
+        error: "Confirm your email before signing in to the administrator area.",
+      };
+    }
+
+    const { data: membership, error: membershipError } = await client
+      .from("admin_memberships")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .is("revoked_at", null)
+      .maybeSingle();
+
+    if (membershipError) {
+      await client.auth.signOut();
+      return {
+        success: false,
+        error: "We could not verify administrator access. Please try again.",
+      };
+    }
+    if (!membership) {
+      await client.auth.signOut();
+      return {
+        success: false,
+        error: "This account does not have administrator access. Use worker sign-in or ask the site owner.",
+      };
+    }
+
+    return {
+      success: true,
+      message: "Signed in successfully.",
+      redirectTo: "/admin/registrations",
+    };
+  } catch {
+    return {
+      success: false,
+      error: "Administrator sign-in is temporarily unavailable. Please try again.",
+    };
+  }
+}
+
 export async function signOutWorker(): Promise<AuthActionResult> {
   try {
     const client = await createSupabaseServerClient();

@@ -56,6 +56,27 @@ describe("worker authentication form", () => {
     expect(screen.getByRole("heading", { name: /sign in/i })).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: /full name/i })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /register as a worker/i })).toHaveAttribute("href", "/register");
+    expect(screen.getByRole("link", { name: /sign in to admin/i })).toHaveAttribute("href", "/admin-sign-in");
+  });
+
+  it("clearly labels the administrator sign-in route and its destination", async () => {
+    const user = userEvent.setup();
+    const action = vi.fn().mockResolvedValue({
+      success: true,
+      message: "Signed in successfully.",
+      redirectTo: "/admin/registrations",
+    });
+    render(<AuthForm mode="admin-login" action={action} />);
+
+    expect(screen.getByRole("heading", { name: "Administrator sign in" })).toBeInTheDocument();
+    expect(screen.getByText(/use the account the site owner gave administrator access/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /use worker sign-in/i })).toHaveAttribute("href", "/login");
+
+    await user.type(screen.getByRole("textbox", { name: /email/i }), "admin@example.test");
+    await user.type(screen.getByLabelText(/^password$/i), "some-password");
+    await user.click(screen.getByRole("button", { name: /sign in to admin panel/i }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/admin/registrations"));
   });
 
   it("announces successful email confirmation on sign in", () => {
