@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AdminNavigation } from "@/components/admin/admin-navigation";
 import { requireAdmin } from "@/lib/auth/guards";
 import { RegistrationDecisionForms } from "@/components/admin/registration-decision-forms";
 
@@ -12,13 +12,7 @@ export default async function RegistrationsPage() {
 
   return (
     <main className="admin-page">
-      <header className="admin-header">
-        <Link className="wordmark" href="/admin/registrations" aria-label="Workforce Attendance admin home">
-          <span className="wordmark-mark" aria-hidden="true">W</span>
-          <span>WORKFORCE <span className="wordmark-light">ATTENDANCE</span></span>
-        </Link>
-        <nav aria-label="Administrator"><Link className="nav-link" href="/admin/workers">Worker directory</Link><Link className="nav-link" href="/admin/attendance">Attendance review</Link><Link className="nav-link" href="/admin/payroll">Payroll</Link><Link className="nav-link" href="/admin/settings">Settings</Link><Link className="nav-link" href="/worker">Worker view</Link></nav>
-      </header>
+      <AdminNavigation />
 
       <section className="admin-content" aria-labelledby="registrations-title">
         <p className="auth-kicker">Administrator</p>

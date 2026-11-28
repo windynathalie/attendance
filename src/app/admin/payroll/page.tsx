@@ -1,3 +1,4 @@
+import { AdminNavigation } from "@/components/admin/admin-navigation";
 import Link from "next/link";
 import { BuildPayrollForm, LockPayrollForm } from "@/components/admin/payroll-actions";
 import { requireAdmin } from "@/lib/auth/guards";
@@ -22,7 +23,7 @@ export default async function PayrollPage({ searchParams }: Props) {
   const weekStart = monday.toISOString().slice(0,10);
 
   return <main className="admin-page">
-    <header className="admin-header"><Link className="wordmark" href="/admin/payroll"><span className="wordmark-mark" aria-hidden="true">W</span><span>WORKFORCE <span className="wordmark-light">ATTENDANCE</span></span></Link><nav aria-label="Administrator"><Link className="nav-link" href="/admin/registrations">Registrations</Link><Link className="nav-link" href="/admin/attendance">Attendance</Link><Link className="nav-link" href="/admin/settings">Settings</Link></nav></header>
+    <AdminNavigation />
     <section className="admin-content" aria-labelledby="payroll-title"><p className="auth-kicker">Administrator</p><h1 id="payroll-title">Weekly payroll</h1><p className="admin-intro">Payroll includes approved records only. Building a week freezes the attendance lines for that period; locking marks it final.</p>
       <div className="payroll-kpis"><div><span>Active workers</span><strong>{activeWorkers ?? 0}</strong></div><div><span>Awaiting review</span><strong>{pendingCount ?? 0}</strong></div><div><span>Missing clock-out</span><strong>{missingCount ?? 0}</strong></div></div>
       <BuildPayrollForm weekStart={weekStart} />

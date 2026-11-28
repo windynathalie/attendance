@@ -213,6 +213,17 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .payroll-lock-form p, .payroll-locked { color: var(--muted); font-size: 13px; }
 .payroll-locked { margin-top: 18px; }
 
+/* Shared admin navigation and controls stay usable on narrow touch screens. */
+.admin-header { align-items: center; gap: 18px; }
+.admin-header nav { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.admin-header nav .nav-link { align-items: center; border: 1px solid transparent; border-radius: 9px; display: inline-flex; min-height: 42px; padding: 0 10px; white-space: nowrap; }
+.admin-header nav .nav-link:hover { background: var(--surface); border-color: var(--border); }
+.admin-content, .admin-content > * { min-width: 0; }
+.registration-identity, .review-evidence, .payroll-detail, .settings-history { min-width: 0; overflow-wrap: anywhere; }
+.payroll-table-wrap { -webkit-overflow-scrolling: touch; max-width: 100%; overscroll-behavior-inline: contain; }
+.payroll-table-wrap:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.settings-history li { overflow-wrap: anywhere; }
+
 @media (max-width: 780px) {
   .landing-page { padding: 0 22px; }
   .landing-header { min-height: 72px; }
@@ -233,13 +244,38 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 @media (max-width: 700px) {
-  .admin-content { margin: 42px auto 64px; }
+  .admin-page { padding: 0 18px; }
+  .admin-header { align-items: stretch; flex-direction: column; gap: 10px; justify-content: center; padding: 13px 0 0; }
+  .admin-header > .wordmark { align-self: flex-start; }
+  .admin-header nav { border-top: 1px solid var(--border); flex-wrap: nowrap; gap: 4px; justify-content: flex-start; margin: 0 -18px; overflow-x: auto; padding: 6px 18px 10px; scrollbar-width: thin; }
+  .admin-header nav .nav-link { background: var(--surface); border-color: var(--border); flex: 0 0 auto; min-height: 44px; padding: 0 12px; }
+  .admin-content { margin: 30px auto 56px; }
+  .admin-title-row { align-items: flex-start; flex-direction: column; gap: 12px; margin-bottom: 22px; }
+  .admin-title-row h1, .admin-content > h1 { font-size: clamp(28px, 8vw, 36px); line-height: 1.12; overflow-wrap: anywhere; }
+  .admin-intro { font-size: 14px; }
+  .registration-card, .attendance-review-card { gap: 18px; padding: 16px; }
+  .capture-card, .attendance-current, .attendance-history, .settings-form, .payroll-detail { padding: 16px; }
+  .registration-actions, .review-actions { gap: 10px; }
+  .registration-approve-form, .registration-reject-form, .worker-management-form, .review-actions form { padding: 12px; }
+  .admin-content .button { min-height: 46px; }
+  .settings-location { align-items: stretch; flex-direction: column; }
+  .settings-location .button { width: 100%; }
+  .payroll-build-form { align-items: stretch; flex-direction: column; }
+  .payroll-build-form input, .payroll-build-form button { min-height: 46px; width: 100%; }
+  .payroll-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .payroll-kpis > div { padding: 12px 10px; }
+  .payroll-kpis span { font-size: 12px; }
+  .payroll-kpis strong { font-size: 19px; }
+  .payroll-periods ul { display: grid; gap: 8px; }
+  .payroll-periods a { display: block; line-height: 1.5; overflow-wrap: anywhere; padding: 8px 0; }
+  .payroll-lock-form { align-items: stretch; flex-direction: column; }
+  .payroll-lock-form .button { width: 100%; }
+  .settings-history ul { padding-left: 18px; }
   .registration-card { grid-template-columns: 1fr; }
   .registration-actions { grid-template-columns: 1fr; }
   .attendance-review-card { grid-template-columns: 1fr; }
   .review-actions { grid-template-columns: 1fr; }
   .settings-grid { grid-template-columns: 1fr; }
-  .payroll-kpis { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 480px) {
@@ -252,6 +288,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   .landing-footer { align-items: flex-start; flex-direction: column; gap: 2px; justify-content: center; padding: 15px 0; }
   .auth-header .nav-link { max-width: 120px; text-align: right; }
   .auth-footer { gap: 16px; }
+  .admin-page { padding: 0 14px; }
+  .admin-header nav { margin-right: -14px; margin-left: -14px; padding-right: 14px; padding-left: 14px; }
+  .admin-count { font-size: 12px; padding: 7px 10px; }
+  .payroll-kpis { gap: 7px; }
+  .payroll-kpis strong { font-size: 17px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

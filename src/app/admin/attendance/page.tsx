@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AdminNavigation } from "@/components/admin/admin-navigation";
 import { requireAdmin } from "@/lib/auth/guards";
 import { AttendanceReviewForm } from "@/components/admin/attendance-review-form";
 
@@ -19,10 +19,7 @@ export default async function AdminAttendancePage() {
   }));
 
   return <main className="admin-page">
-    <header className="admin-header">
-      <Link className="wordmark" href="/admin/attendance"><span className="wordmark-mark" aria-hidden="true">W</span><span>WORKFORCE <span className="wordmark-light">ATTENDANCE</span></span></Link>
-      <nav aria-label="Administrator"><Link className="nav-link" href="/admin/registrations">Registrations</Link><Link className="nav-link" href="/admin/payroll">Payroll</Link><Link className="nav-link" href="/admin/settings">Settings</Link><Link className="nav-link" href="/worker">Worker view</Link></nav>
-    </header>
+    <AdminNavigation />
     <section className="admin-content" aria-labelledby="attendance-title">
       <p className="auth-kicker">Administrator</p>
       <div className="admin-title-row"><div><h1 id="attendance-title">Attendance review</h1><p className="admin-intro">Review accepted clock-in and clock-out evidence. Photos expire from the page after five minutes.</p></div><span className="admin-count">{records.length} awaiting review</span></div>
