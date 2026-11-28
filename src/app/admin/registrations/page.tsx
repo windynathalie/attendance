@@ -17,7 +17,7 @@ export default async function RegistrationsPage() {
           <span className="wordmark-mark" aria-hidden="true">W</span>
           <span>WORKFORCE <span className="wordmark-light">ATTENDANCE</span></span>
         </Link>
-        <nav aria-label="Administrator"><Link className="nav-link" href="/admin/attendance">Attendance review</Link><Link className="nav-link" href="/admin/payroll">Payroll</Link><Link className="nav-link" href="/admin/settings">Settings</Link><Link className="nav-link" href="/worker">Worker view</Link></nav>
+        <nav aria-label="Administrator"><Link className="nav-link" href="/admin/workers">Worker directory</Link><Link className="nav-link" href="/admin/attendance">Attendance review</Link><Link className="nav-link" href="/admin/payroll">Payroll</Link><Link className="nav-link" href="/admin/settings">Settings</Link><Link className="nav-link" href="/worker">Worker view</Link></nav>
       </header>
 
       <section className="admin-content" aria-labelledby="registrations-title">

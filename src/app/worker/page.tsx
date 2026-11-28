@@ -42,11 +42,6 @@ export default async function WorkerHomePage({ searchParams }: WorkerHomePagePro
   }
 
   const status = describeWorkerStatus(worker.status as WorkerLifecycleStatus);
-  const category = worker.worker_type === "builder"
-    ? "Builder"
-    : worker.worker_type === "laborer"
-      ? "Laborer"
-      : null;
   const { data: attendanceHistory } = status.canAttend
     ? await supabase.from("attendance_days")
       .select("id, work_date, status, clock_in_at, clock_out_at, counted_payable_seconds, earned_rupiah, rejection_reason")
@@ -59,6 +54,14 @@ export default async function WorkerHomePage({ searchParams }: WorkerHomePagePro
   const siteContext = siteContextRows?.[0] as { site_name: string; timezone: string } | undefined;
   const siteTimezone = siteContext?.timezone;
   const today = siteTimezone ? dateInTimeZone(new Date(), siteTimezone) : null;
+  const { data: categoryHistory } = status.canAttend
+    ? await supabase.from("worker_category_history").select("worker_type,effective_from,effective_to")
+      .eq("worker_id", worker.id).order("effective_from", { ascending: false })
+    : { data: [] };
+  const currentWorkerType = today
+    ? categoryHistory?.find((entry) => entry.effective_from <= today && (!entry.effective_to || entry.effective_to > today))?.worker_type ?? worker.worker_type
+    : worker.worker_type;
+  const category = currentWorkerType === "builder" ? "Builder" : currentWorkerType === "laborer" ? "Laborer" : null;
   const todayRecord = attendanceHistory?.find((entry) => entry.work_date === today);
 
   return (

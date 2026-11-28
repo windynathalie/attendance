@@ -145,6 +145,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .registration-actions .button { min-height: 43px; padding: 0 12px; width: 100%; }
 .registration-actions .button:disabled { cursor: wait; opacity: .7; transform: none; }
 .registration-actions .auth-feedback { font-size: 12px; margin: 0; padding: 9px 10px; }
+.worker-management-form { align-content: start; background: rgb(9 13 12 / 46%); border: 1px solid var(--border); border-radius: 12px; display: grid; gap: 12px; padding: 14px; }
+.worker-management-form .form-field > span { color: var(--muted); font-size: 12px; font-weight: 600; }
+.worker-management-form select, .worker-management-form input:not([type="checkbox"]) { background: var(--surface); border: 1px solid #35413c; border-radius: 9px; color: var(--text); font: inherit; font-size: 14px; min-height: 44px; padding: 10px 12px; width: 100%; }
+.worker-management-form select:focus-visible, .worker-management-form input:focus-visible { border-color: var(--ring); outline-offset: 2px; }
+.worker-management-form .settings-confirm { font-size: 12px; }
+.worker-management-form .button { min-height: 43px; padding: 0 12px; width: 100%; }
+.worker-management-form .auth-feedback { font-size: 12px; margin: 0; padding: 9px 10px; }
+.worker-management-note { color: var(--subtle); font-size: 12px; }
 .admin-empty-state { align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; display: flex; flex-direction: column; padding: 44px 22px; text-align: center; }
 .admin-empty-mark { align-items: center; background: rgb(34 201 135 / 10%); border: 1px solid rgb(34 201 135 / 30%); border-radius: 50%; color: var(--positive); display: flex; font-size: 18px; height: 42px; justify-content: center; width: 42px; }
 .admin-empty-state h2 { font-size: 18px; margin: 15px 0 0; }
