@@ -11,13 +11,13 @@
 
 ## Worker attendance
 
-- Show current state and at most one eligible primary attendance action. Explain camera and location use before prompting for permissions.
+- Show Clock In and Clock Out as independent actions. Disable each only after its value is recorded or the day has been marked absent/needs correction. Explain camera and location use before prompting for permissions.
 - Capture a live camera image only; no gallery/file picker. Treat camera capture, location acquisition, review, and server submission as separate steps with retry and cancel paths.
 - Display location accuracy and useful recovery when permission is denied, unavailable, inaccurate, or outside the geofence. Do not present browser time, distance, or GPS as authoritative.
 - Preserve a capture during a retryable slow response. Clearly say when the server has not received a submission. Do not queue an offline action as accepted.
-- Attendance status follows the two event lifecycle in `final-req.md` §4.4: after an accepted **clock-in**, show **In progress** and make Clock out the eligible next action. After an accepted **clock-out**, show **Pending review** for the completed record; it is not approved or payroll eligible until admin approval. Explain actual elapsed time separately from counted payable time when finalized.
+- Attendance status follows the independent event lifecycle in `final-req.md` §4.4: one accepted event is **In progress**; two chronological events are **Pending review**; reversed timestamps are **Needs correction**. Either event may be first. Only completed, reviewed records are eligible for payroll. Explain actual elapsed time separately from counted payable time when finalized.
 
-**Documentation correction:** `UX-user-flows.md` §4.3 step P currently says to show pending review after either accepted clock event. Update that step to branch by event: accepted clock-in → **In progress**; accepted clock-out → **Pending review**. This is a documentation alignment with the product state lifecycle, not an open policy.
+Admin corrections can change clock-in, clock-out, or both with a required reason and audit record. Corrections are unavailable after the attendance enters a payroll snapshot.
 
 ## Registration and authentication
 
@@ -39,7 +39,6 @@
 
 1. Registration rejection reason: when it is optional versus required.
 2. Expired correction token recovery: whether a worker may request a new link and who initiates it.
-3. Manual attendance editing outside the correction workflow.
 4. Photo and personal-data retention duration and worker-facing notice.
 5. Final operating values for timezone, schedule, geofence, accuracy, grace period, detection cadence, and token expiry. Defaults in `final-req.md` are proposed and require admin confirmation.
 6. Scope and contents of the System Settings destination.

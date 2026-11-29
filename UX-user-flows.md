@@ -110,35 +110,37 @@ Password recovery should avoid revealing whether an email is registered. A succe
 flowchart TD
   A[Attendance home] --> B{Worker is active and approved?}
   B -- No --> C[Show account status; no attendance CTA]
-  B -- Yes --> D{Today's attendance state}
-  D -- No record --> E[Clock in]
-  D -- In progress --> F[Clock out]
-  D -- Pending review / forgotten / approved / rejected --> G[Show state and permitted next action]
-  E --> H[Explain live camera and location requirements]
-  F --> H
+  B -- Yes --> D[Show Clock In and Clock Out]
+  D --> E{Selected event already recorded?}
+  E -- Yes --> F[Disable that event button]
+  E -- No --> H[Explain live camera and location requirements]
   H --> I[Capture live photo and request current location]
   I --> J{Camera and GPS available and valid?}
   J -- No --> K[Explain exact issue and recovery; allow retry or cancel]
   K --> H
   J -- Yes --> L[Review capture and submit]
-  L --> M[Server validates identity, state, photo hash, location and accuracy]
+  L --> M[Server validates identity, event uniqueness, photo hash, location and accuracy]
   M --> N{Accepted?}
-  N -- No --> O[Show reason; no approved record is created]
-  N -- Yes --> P[Show pending review with server timestamp]
-  P --> Q[Admin decision]
-  Q --> R[Show approved or rejected status; rejection includes reason]
+  N -- No --> O[Show reason; no event is recorded]
+  N -- Yes --> P{Both timestamps exist?}
+  P -- No --> Q[Show In progress; keep the other event available]
+  P -- Yes, chronological --> R[Show Pending review]
+  P -- Yes, reversed --> S[Show Needs correction]
+  R --> T[Admin decision]
+  T --> U[Show approved or rejected status; rejection includes reason]
 ```
 
 **Interaction requirements**
 
-- Show the current day’s attendance state and one primary action. Avoid showing both Clock in and Clock out as available at once.
+- Show both Clock In and Clock Out actions. Enable each independently until its timestamp is recorded; either event may be submitted first.
 - Before permission prompts, explain why a live camera image and location are required. Do not offer a gallery/file picker.
 - Present capture, location acquisition, and submission as distinct steps with progress and retry/cancel controls. Do not imply that client time or distance is authoritative.
 - Keep a captured image preview private to the signed-in worker submission. Do not expose another worker’s photo.
 - Disable repeat submission while a request is in flight; use an idempotency key across retries. A slow response should preserve the capture and show a clear retry/check-status path.
-- Once submitted, label the record **Pending admin review** until an admin decision is recorded. Pending is not approval and does not count toward finalized payroll.
+- After the first accepted event, label the record **In progress** and leave the other event available. After the second accepted event, use **Pending review** if chronological or **Needs correction** if reversed. Neither state is payroll eligible until the admin review and correction are complete.
 - For a completed day, show actual elapsed time separately from counted payable hours once calculated. Explain below-minimum status without implying zero pay.
-- If the worker has already clocked in, offer Clock out only when the state machine says it is eligible. No split shifts or second daily session.
+- Do not allow repeated clock-in or clock-out events on the same day. If the timestamps arrive out of chronological order, keep the record out of payroll until an admin corrects it.
+- Absence is marked only when an admin clicks Update attendance data at the end of the day and neither event exists. A single recorded event remains incomplete.
 
 ### 4.4 View history and correction status
 
@@ -297,7 +299,9 @@ Prefer a human-readable label with a short explanation. Keep database state name
 | Confirm your email | Account exists but email confirmation is outstanding |
 | Registration pending | Admin review is required; attendance is unavailable |
 | Active | Approved worker account may submit eligible attendance |
-| In progress | Clock-in recorded; eligible clock-out is the next action |
+| In progress | One event is recorded; the other event can still be submitted |
+| Needs correction | Both events exist but their timestamps are out of order; admin correction is required |
+| Absent | Neither event exists after the admin updates the day |
 | Pending review | Submitted and awaiting admin decision; not yet payroll eligible |
 | Approved | Admin approved; eligible for payroll subject to period rules |
 | Rejected | Not approved; show the decision reason when available |

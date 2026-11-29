@@ -2,6 +2,7 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { createBackendFetch } from "@/lib/network/backend-request-error";
 import { getSupabaseEnvironment, getSupabasePublicConfig } from "./auth";
 
 export async function createSupabaseServerClient() {
@@ -9,6 +10,7 @@ export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
 
   return createServerClient(url, publishableKey, {
+    global: { fetch: createBackendFetch(fetch.bind(globalThis)) },
     cookies: {
       getAll() {
         return cookieStore.getAll();

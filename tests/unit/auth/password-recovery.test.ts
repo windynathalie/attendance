@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   getAuthCallbackDestination,
-  getEmailConfirmationRedirectTo,
   getEmailConfirmationDestination,
   getPasswordRecoveryRedirectTo,
   getSupabaseSiteOrigin,
@@ -15,9 +14,6 @@ describe("password recovery redirect configuration", () => {
     expect(getSupabaseSiteOrigin(env)).toBe("https://attendance.example");
     expect(getPasswordRecoveryRedirectTo(env)).toBe(
       "https://attendance.example/auth/reset-callback",
-    );
-    expect(getEmailConfirmationRedirectTo(env)).toBe(
-      "https://attendance.example/auth/confirm",
     );
   });
 

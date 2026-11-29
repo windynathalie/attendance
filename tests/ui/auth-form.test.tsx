@@ -37,9 +37,12 @@ describe("worker authentication form", () => {
     expect(screen.getByRole("textbox", { name: /full name/i })).toHaveValue("Maya Putri");
   });
 
-  it("shows the email confirmation next step only when the action confirms it", async () => {
+  it("shows the direct account creation success message", async () => {
     const user = userEvent.setup();
-    const action = vi.fn().mockResolvedValue({ success: true, confirmationRequired: true });
+    const action = vi.fn().mockResolvedValue({
+      success: true,
+      message: "Account created successfully. An administrator will review your registration.",
+    });
     render(<AuthForm mode="register" action={action} />);
 
     await user.type(screen.getByRole("textbox", { name: /full name/i }), "Maya Putri");
@@ -47,7 +50,7 @@ describe("worker authentication form", () => {
     await user.type(screen.getByLabelText(/^password$/i), "long-enough-password");
     await user.click(screen.getByRole("button", { name: /create account/i }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent(/confirmation link/i);
+    expect(await screen.findByRole("status")).toHaveTextContent(/account created successfully/i);
   });
 
   it("renders the login form and offers a path to worker registration", () => {

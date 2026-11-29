@@ -41,4 +41,3 @@ $function$;
 revoke all on function private.validate_schedule_payable_minutes() from public,anon,authenticated,service_role;
 
 commit;
-

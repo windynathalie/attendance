@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export async function signOutAndRedirect(): Promise<void> {
+async function signOutCurrentSession(): Promise<boolean> {
   let failed = false;
   try {
     const client = await createSupabaseServerClient();
@@ -12,5 +12,15 @@ export async function signOutAndRedirect(): Promise<void> {
   } catch {
     failed = true;
   }
-  redirect(failed ? "/worker?error=signout" : "/login?status=signed-out");
+  return failed;
+}
+
+export async function signOutAndRedirect(): Promise<void> {
+  const failed = await signOutCurrentSession();
+  redirect(failed ? "/?error=signout" : "/");
+}
+
+export async function signOutAdminAndRedirect(): Promise<void> {
+  const failed = await signOutCurrentSession();
+  redirect(failed ? "/?error=signout" : "/");
 }

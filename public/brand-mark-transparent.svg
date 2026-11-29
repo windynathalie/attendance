@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="197" height="182" viewBox="0 0 197 182">
+  <defs>
+    <filter id="background-key" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="
+        0.2126 0.7152 0.0722 0 0
+        0.2126 0.7152 0.0722 0 0
+        0.2126 0.7152 0.0722 0 0
+        0 0 0 1 0" />
+      <feComponentTransfer>
+        <feFuncR type="linear" slope="2.2" intercept="-0.32" />
+        <feFuncG type="linear" slope="2.2" intercept="-0.32" />
+        <feFuncB type="linear" slope="2.2" intercept="-0.32" />
+      </feComponentTransfer>
+    </filter>
+    <mask id="logo-alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="197" height="182" mask-type="luminance">
+      <image href="/brand-mark.png" width="197" height="182" filter="url(#background-key)" />
+    </mask>
+  </defs>
+  <image href="/brand-mark.png" width="197" height="182" mask="url(#logo-alpha)" />
+</svg>

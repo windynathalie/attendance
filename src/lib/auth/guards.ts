@@ -5,6 +5,7 @@ type SupabaseServerClient = Awaited<ReturnType<typeof createSupabaseServerClient
 export type VerifiedUser = {
   id: string;
   email: string | null;
+  fullName: string | null;
 };
 
 export type ActiveWorker = {
@@ -45,7 +46,13 @@ export async function requireUser(): Promise<{
 
   return {
     client,
-    user: { id: user.id, email: user.email ?? null },
+    user: {
+      id: user.id,
+      email: user.email ?? null,
+      fullName: typeof user.user_metadata?.full_name === "string"
+        ? user.user_metadata.full_name.trim() || null
+        : null,
+    },
   };
 }
 

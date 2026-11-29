@@ -4,7 +4,6 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   loginWithSupabase,
   logoutWithSupabase,
-  getEmailConfirmationRedirectTo,
   getPasswordRecoveryRedirectTo,
   getSupabaseEnvironment,
   requestPasswordResetWithSupabase,
@@ -13,7 +12,7 @@ import {
 } from "@/lib/supabase/auth";
 
 export type AuthActionResult =
-  | { success: true; message: string; confirmationRequired?: true; redirectTo?: string }
+  | { success: true; message: string; redirectTo?: string }
   | { success: false; error: string };
 
 function formString(formData: FormData, key: string): string {
@@ -35,10 +34,10 @@ export async function registerWorker(formData: FormData): Promise<AuthActionResu
       fullName: formString(formData, "fullName"),
       email: formString(formData, "email"),
       password: formString(formData, "password"),
-    }, getEmailConfirmationRedirectTo(getSupabaseEnvironment()));
+    });
 
     return result.ok
-      ? { success: true, message: result.message, confirmationRequired: true }
+      ? { success: true, message: result.message }
       : { success: false, error: result.message };
   } catch {
     return {
@@ -57,9 +56,42 @@ export async function signInWorker(formData: FormData): Promise<AuthActionResult
       formString(formData, "password"),
     );
 
-    return result.ok
-      ? { success: true, message: result.message, redirectTo: "/worker" }
-      : { success: false, error: result.message };
+    if (!result.ok) return { success: false, error: result.message };
+
+    const { data: { user }, error: userError } = await client.auth.getUser();
+    if (userError || !user) {
+      await client.auth.signOut();
+      return {
+        success: false,
+        error: "We could not verify your worker account. Please try again.",
+      };
+    }
+
+    const { data: worker, error: workerError } = await client
+      .from("workers")
+      .select("status")
+      .eq("auth_user_id", user.id)
+      .maybeSingle();
+
+    if (workerError) {
+      await client.auth.signOut();
+      return {
+        success: false,
+        error: "We could not check your registration status. Please try again.",
+      };
+    }
+
+    if (!worker || !["active", "pending"].includes(worker.status)) {
+      await client.auth.signOut();
+      const error = worker?.status === "rejected"
+        ? "Your registration was not approved. Please contact the site administrator for help."
+        : worker?.status === "deactivated"
+          ? "Your worker account is inactive. Please contact the site administrator to reactivate it."
+          : "This worker account is no longer available. Please contact the site administrator for help.";
+      return { success: false, error };
+    }
+
+    return { success: true, message: result.message, redirectTo: "/worker" };
   } catch {
     return {
       success: false,
@@ -113,7 +145,7 @@ export async function signInAdmin(formData: FormData): Promise<AuthActionResult>
     return {
       success: true,
       message: "Signed in successfully.",
-      redirectTo: "/admin/registrations",
+      redirectTo: "/admin",
     };
   } catch {
     return {
@@ -144,7 +176,9 @@ export async function requestPasswordReset(formData: FormData): Promise<AuthActi
       formString(formData, "email"),
       getPasswordRecoveryRedirectTo(getSupabaseEnvironment()),
     );
-    return { success: true, message: result.message };
+    return result.ok
+      ? { success: true, message: result.message }
+      : { success: false, error: result.message };
   } catch {
     return {
       success: false,

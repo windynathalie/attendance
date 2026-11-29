@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  getEmailConfirmationRedirectTo,
   getSupabaseEnvironment,
   getSupabasePublicConfig,
   loginWithSupabase,
@@ -64,7 +63,6 @@ describe("Supabase public configuration", () => {
     })).toThrow(/valid HTTPS URL/);
   });
 });
-
 describe("registration input", () => {
   it("normalizes name and email and never forwards a client-selected category", () => {
     const untrustedInput = {
@@ -97,7 +95,6 @@ describe("auth operations", () => {
     const result = await registerWithSupabase(
       { auth: { signUp } },
       { fullName: "  Ana   Sari ", email: " ANA@EXAMPLE.COM ", password: "secure-pass" },
-      "https://attendance.example/auth/confirm",
     );
 
     expect(signUp).toHaveBeenCalledWith({
@@ -105,10 +102,9 @@ describe("auth operations", () => {
       password: "secure-pass",
       options: {
         data: { full_name: "Ana Sari" },
-        emailRedirectTo: "https://attendance.example/auth/confirm",
       },
     });
-    expect(result).toEqual({ ok: true, message: "Check your email to confirm your account." });
+    expect(result).toEqual({ ok: true, message: "Account created successfully. An administrator will review your registration." });
   });
 
   it("does not expose provider details from registration errors", async () => {
@@ -116,7 +112,6 @@ describe("auth operations", () => {
     const result = await registerWithSupabase(
       { auth: { signUp } },
       { fullName: "Ana Sari", email: "ana@example.com", password: "secure-pass" },
-      "https://attendance.example/auth/confirm",
     );
 
     expect(result).toEqual({ ok: false, message: "We could not create your account. Check your details or try again later." });
@@ -135,13 +130,5 @@ describe("auth operations", () => {
       ok: false,
       message: "We could not sign you out. Please try again.",
     });
-  });
-});
-
-describe("email confirmation redirect", () => {
-  it("uses the fixed application confirmation endpoint", () => {
-    expect(getEmailConfirmationRedirectTo({ NEXT_PUBLIC_SITE_URL: "https://attendance.example" })).toBe(
-      "https://attendance.example/auth/confirm",
-    );
   });
 });

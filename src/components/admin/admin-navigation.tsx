@@ -1,27 +1,18 @@
-import Link from "next/link";
+import { AdminQuickAccess } from "@/components/admin/admin-quick-access";
+import { BrandMark } from "@/components/brand-mark";
 
-const adminLinks = [
-  ["Registrations", "/admin/registrations"],
-  ["Workers", "/admin/workers"],
-  ["Attendance", "/admin/attendance"],
-  ["Payroll", "/admin/payroll"],
-  ["Settings", "/admin/settings"],
-  ["Worker view", "/worker"],
-] as const;
-
-export function AdminNavigation({ currentPath }: { currentPath: string }) {
+export function AdminNavigation({ isHomepage = false }: { isHomepage?: boolean }) {
   return (
-    <header className="admin-header">
-      <Link className="wordmark" href="/admin/registrations" aria-label="Workforce Attendance admin home">
-        <span className="wordmark-mark" aria-hidden="true">W</span>
-        <span>WORKFORCE <span className="wordmark-light">ATTENDANCE</span></span>
-      </Link>
-      <nav aria-label="Administrator">
-        {adminLinks.map(([label, href]) => {
-          const isCurrent = currentPath === href;
-          return <Link aria-current={isCurrent ? "page" : undefined} className={`nav-link${isCurrent ? " is-current" : ""}`} href={href} key={href}>{label}</Link>;
-        })}
-      </nav>
-    </header>
+    <>
+      <header className="admin-header">
+        <div className="admin-brand">
+          <span className="wordmark-mark" role="img" aria-label="Workforce Attendance"><BrandMark /></span>
+        </div>
+        <div className="admin-account-area">
+          <span className="admin-role-label">Administrator</span>
+        </div>
+      </header>
+      <AdminQuickAccess isHomepage={isHomepage} />
+    </>
   );
 }

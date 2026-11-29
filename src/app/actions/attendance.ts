@@ -70,7 +70,13 @@ export async function recordAttendance(formData: FormData): Promise<AttendanceAc
     }
     revalidatePath("/worker");
     revalidatePath("/worker/history");
-    return { success: kind === "clock_in" ? "Clock-in recorded." : "Clock-out submitted for review." };
+    const attendanceStatus = rows[0]?.attendance_status as string | undefined;
+    const success = attendanceStatus === "needs_correction"
+      ? "Both times are recorded, but their order needs administrator correction."
+      : attendanceStatus === "pending_review"
+        ? "Both attendance times are recorded and awaiting administrator review."
+        : `${kind === "clock_in" ? "Clock-in" : "Clock-out"} recorded. Add the other event to complete attendance.`;
+    return { success };
   } catch {
     if (objectKey) {
       try {
@@ -84,6 +90,6 @@ export async function recordAttendance(formData: FormData): Promise<AttendanceAc
 
 function safeAttendanceError(message: string): string {
   if (/site settings|schedule is not configured|wage settings/i.test(message)) return "The site administrator has not finished attendance setup.";
-  if (/outside the attendance site boundary|accuracy exceeds|eligible clock-in|no eligible clock-in|no longer/i.test(message)) return message;
+  if (/outside the attendance site boundary|accuracy exceeds|eligible clock-in|no eligible clock-in|no longer|already recorded|requires administrator correction/i.test(message)) return message;
   return "Attendance could not be recorded. Refresh and try again.";
 }

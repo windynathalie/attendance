@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
+import { AdminQuickAccess } from "@/components/admin/admin-quick-access";
+import { FieldError } from "@/components/ui/field-error";
+import { getBackendRequestErrorMessage } from "@/lib/network/backend-request-error";
 import { useRouter } from "next/navigation";
-import { FormEvent, useRef, useState, useTransition } from "react";
+import { FormEvent, useEffect, useRef, useState, useTransition } from "react";
 
 export type AuthFormResult = {
   success?: boolean;
   message?: string;
   error?: string;
   redirectTo?: string;
-  confirmationRequired?: boolean;
 };
 
 type AuthFormProps = {
@@ -20,21 +23,33 @@ type AuthFormProps = {
   initialError?: string;
 };
 
+type AuthField = "fullName" | "email" | "password";
+
 export default function AuthForm({ mode, action, invalidLink = false, initialNotice = "", initialError = "" }: AuthFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState(initialError);
   const [success, setSuccess] = useState(initialNotice);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<AuthField, string>>>({});
   const errorRef = useRef<HTMLParagraphElement>(null);
+  const registrationRedirectRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isRegister = mode === "register";
+  const isWorkerLogin = mode === "login";
   const isAdminLogin = mode === "admin-login";
   const isLogin = mode === "login" || isAdminLogin;
   const isResetRequest = mode === "reset-request";
   const isResetPassword = mode === "reset-password";
+  const isPasswordRecovery = isResetRequest || isResetPassword;
+
+  useEffect(() => () => {
+    if (registrationRedirectRef.current !== null) {
+      window.clearTimeout(registrationRedirectRef.current);
+    }
+  }, []);
   const title = isRegister
-    ? "Create your account"
+    ? "Create a worker account"
     : isLogin
-      ? isAdminLogin ? "Administrator sign in" : "Worker sign in"
+      ? isAdminLogin ? "Administrator sign in" : "Sign in to your account"
       : isResetRequest
         ? "Reset your password"
         : "Choose a new password";
@@ -46,9 +61,33 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isRegister && success) return;
+    const form = event.currentTarget;
     setError("");
     setSuccess("");
-    const formData = new FormData(event.currentTarget);
+    const formData = new FormData(form);
+
+    if (isRegister || isLogin || isResetRequest) {
+      const registrationErrors: Partial<Record<AuthField, string>> = {};
+      const fullName = String(formData.get("fullName") ?? "").trim();
+      const email = String(formData.get("email") ?? "").trim();
+      const password = String(formData.get("password") ?? "");
+
+      if (isRegister && !fullName) registrationErrors.fullName = "Enter your full name.";
+      if (!email) registrationErrors.email = "Enter your email address.";
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) registrationErrors.email = "Enter a valid email address.";
+      if (isRegister || isLogin) {
+        if (!password) registrationErrors.password = isRegister ? "Enter a password." : "Enter your password.";
+        else if (isRegister && password.length < 8) registrationErrors.password = "Password is too short.";
+      }
+
+      setFieldErrors(registrationErrors);
+      if (Object.keys(registrationErrors).length > 0) {
+        requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+        return;
+      }
+    }
+    setFieldErrors({});
 
     if (
       isResetPassword &&
@@ -66,51 +105,64 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
           return;
         }
         if (result.success) {
-          if (isRegister && result.confirmationRequired) {
-            setSuccess(
-              "Check your email for a confirmation link before signing in.",
-            );
-          } else {
-            setSuccess(result.message ?? "You are signed in.");
+          setSuccess(result.message ?? "You are signed in.");
+          if (isRegister) {
+            registrationRedirectRef.current = window.setTimeout(() => {
+              router.push("/login");
+            }, 3000);
           }
           return;
         }
         showError(result.error ?? "We could not complete that request. Try again.");
-      } catch {
-        showError("We could not connect. Check your connection and try again.");
+      } catch (caught) {
+        showError(getBackendRequestErrorMessage(caught) ?? "We could not connect. Check your connection and try again.");
       }
     });
   }
 
   return (
     <div className="auth-page">
-      <header className="auth-header">
+      {(isResetRequest || isRegister || isWorkerLogin || isAdminLogin) && <AdminQuickAccess isPublic includeSignIn={isRegister || isResetRequest} includeRegister={!isRegister} />}
+      {!isResetRequest && !isRegister && !isWorkerLogin && !isAdminLogin && <header className="auth-header">
         <Link className="wordmark" href="/" aria-label="Workforce Attendance home">
-          <span className="wordmark-mark" aria-hidden="true">W</span>
+          <span className="wordmark-mark"><BrandMark /></span>
           <span>Workforce Attendance</span>
         </Link>
-        <Link className="nav-link" href={isRegister || isAdminLogin ? "/login" : "/register"}>
-          {isRegister ? "Already registered? Sign in" : isAdminLogin ? "Worker sign in" : "New worker? Register"}
+        <Link className="nav-link" href={isRegister || isAdminLogin || isPasswordRecovery ? "/sign-in" : "/register"}>
+          {isRegister ? "Sign in" : isAdminLogin ? "Other sign-in options" : isPasswordRecovery ? "Back to sign in" : "Register"}
         </Link>
-      </header>
+      </header>}
 
-      <main className="auth-layout">
+      <main className={`auth-layout${isResetRequest ? " auth-layout-sign-in" : isRegister ? " auth-layout-register" : ""}`}>
         <section className="auth-panel" aria-labelledby="auth-title">
-          <div className="auth-intro">
-            <p className="auth-kicker">{isAdminLogin ? "Administrator access" : "Worker account"}</p>
+          <div className={`auth-intro${isResetRequest ? " auth-intro-recovery" : ""}`}>
+            <div className="auth-kicker-row">
+              <p className="auth-kicker">{isAdminLogin ? "Administrator access" : isRegister ? "Worker registration" : isLogin ? "Worker account" : "Account help"}</p>
+            </div>
             <h1 id="auth-title">{title}</h1>
-            <p>
+            {!isResetRequest && !isRegister && <p>
               {isRegister
-                ? "Use your own name and email. An administrator assigns your work category after review."
+                ? "Enter your name, email, and password. After you confirm your email, an administrator reviews your registration."
                 : isAdminLogin
                   ? "Use the account the site owner gave administrator access. We’ll take you straight to worker registrations."
                   : isLogin
-                  ? "Use the email address and password you registered with."
-                  : isResetRequest
-                    ? "Enter your account email. We’ll show the same confirmation whether or not it matches an account."
+                    ? "Use the email address and password you used to register."
                     : "Set a new password for your account. Use 8 to 128 characters."}
-            </p>
+            </p>}
           </div>
+
+          {(isResetRequest || isRegister) && <section className="auth-recovery-guide" aria-labelledby="auth-recovery-guide-title">
+            <h2 id="auth-recovery-guide-title">What happens next</h2>
+            {isResetRequest ? <ol className="auth-steps auth-steps-inline" aria-label="Password reset steps">
+              <li><span className="step-mark" aria-hidden="true">1</span><div><strong>Send the request</strong><p>Enter your account email and select Send reset link.</p></div></li>
+              <li><span className="step-mark" aria-hidden="true">2</span><div><strong>Check your email</strong><p>If it matches an account, look for the link in your inbox or spam folder.</p></div></li>
+              <li><span className="step-mark" aria-hidden="true">3</span><div><strong>Set a new password</strong><p>Open the reset link and follow the instructions.</p></div></li>
+            </ol> : <ol className="auth-steps auth-steps-inline" aria-label="Worker registration steps">
+              <li><span className="step-mark" aria-hidden="true">1</span><div><strong>Account created</strong><p>Your registration is saved. No confirmation email is needed.</p></div></li>
+              <li><span className="step-mark" aria-hidden="true">2</span><div><strong>Wait for admin review</strong><p>An administrator reviews your registration and assigns your worker category.</p></div></li>
+              <li><span className="step-mark" aria-hidden="true">3</span><div><strong>Record attendance</strong><p>Once approved, use your device camera and location at the site.</p></div></li>
+            </ol>}
+          </section>}
 
           {invalidLink && isResetPassword && (
             <p className="auth-feedback auth-error" role="alert">
@@ -129,7 +181,7 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
             </p>
           )}
 
-          {!invalidLink && !(isResetPassword && success) && <form className="auth-form" onSubmit={handleSubmit}>
+          {!invalidLink && !(isResetPassword && success) && <form className="auth-form" noValidate={isRegister || isLogin || isResetRequest} onSubmit={handleSubmit}>
             {isRegister && (
               <div className="form-field">
                 <label htmlFor="full-name">Full name</label>
@@ -138,14 +190,28 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
                   id="full-name"
                   name="fullName"
                   type="text"
+                  aria-invalid={Boolean(fieldErrors.fullName)}
+                  aria-describedby={fieldErrors.fullName ? "full-name-error" : undefined}
+                  onChange={() => setFieldErrors((current) => ({ ...current, fullName: undefined }))}
                   maxLength={120}
                   required
                 />
+                {fieldErrors.fullName && <FieldError id="full-name-error" message={fieldErrors.fullName} />}
               </div>
             )}
             {!isResetPassword && <div className="form-field">
               <label htmlFor="email">Email address</label>
-              <input autoComplete="email" id="email" name="email" type="email" required />
+              <input
+                autoComplete="email"
+                id="email"
+                name="email"
+                type="email"
+                aria-invalid={Boolean((isRegister || isLogin || isResetRequest) && fieldErrors.email)}
+                aria-describedby={(isRegister || isLogin || isResetRequest) && fieldErrors.email ? "email-error" : undefined}
+                onChange={isRegister || isLogin || isResetRequest ? () => setFieldErrors((current) => ({ ...current, email: undefined })) : undefined}
+                required
+              />
+              {(isRegister || isLogin || isResetRequest) && fieldErrors.email && <FieldError id="email-error" message={fieldErrors.email} />}
             </div>}
             {!isResetRequest && <div className="form-field">
               <label htmlFor="password">{isResetPassword ? "New password" : "Password"}</label>
@@ -154,11 +220,15 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
                 id="password"
                 name="password"
                 type="password"
+                aria-invalid={Boolean((isRegister || isLogin) && fieldErrors.password)}
+                aria-describedby={isRegister ? [!fieldErrors.password ? "password-hint" : "", fieldErrors.password ? "password-error" : ""].filter(Boolean).join(" ") : (isLogin || isResetPassword) && fieldErrors.password ? "password-error" : isResetPassword ? "password-hint" : undefined}
+                onChange={isRegister || isLogin ? () => setFieldErrors((current) => ({ ...current, password: undefined })) : undefined}
                 minLength={isRegister || isResetPassword ? 8 : undefined}
                 maxLength={isRegister || isResetPassword ? 128 : undefined}
                 required
               />
-              {(isRegister || isResetPassword) && <p className="field-hint">{isResetPassword ? "Use 8 to 128 characters." : "Use at least 8 characters."}</p>}
+              {(isRegister || isResetPassword) && !(isRegister && fieldErrors.password) && <p className="field-hint" id="password-hint">{isResetPassword ? "Use 8 to 128 characters." : "Use at least 8 characters."}</p>}
+              {(isRegister || isLogin) && fieldErrors.password && <FieldError id="password-error" message={fieldErrors.password} />}
             </div>}
             {isResetPassword && <div className="form-field">
               <label htmlFor="confirm-password">Confirm password</label>
@@ -172,35 +242,30 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
                 required
               />
             </div>}
-            <button className="button button-primary auth-submit" type="submit" disabled={pending}>
-              {pending
+            <button className="button button-primary auth-submit" type="submit" disabled={pending || (isRegister && Boolean(success))} aria-busy={pending}>
+              {pending && <svg className="auth-submit-spinner" aria-hidden="true" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeOpacity=".28" strokeWidth="3" /><path d="M17.5 10A7.5 7.5 0 0 0 10 2.5" stroke="currentColor" strokeLinecap="round" strokeWidth="3" /></svg>}
+              <span aria-live="polite">{pending
                 ? isRegister ? "Creating account…" : isLogin ? "Signing in…" : isResetRequest ? "Sending link…" : "Updating password…"
-                : isRegister ? "Create account" : isAdminLogin ? "Sign in to admin panel" : isLogin ? "Sign in" : isResetRequest ? "Send reset link" : "Update password"}
+                : isRegister ? "Create account" : isAdminLogin ? "Sign in to admin panel" : isLogin ? "Sign in" : isResetRequest ? "Send reset link" : "Update password"}</span>
             </button>
           </form>}
 
-          {isLogin && <p className="auth-recovery-link"><Link href="/forgot-password">Forgot password?</Link></p>}
-          {isRegister && <p className="auth-switch">
-            Already have an account? <Link href="/login">Sign in</Link>
-          </p>}
-          {isLogin && !isAdminLogin && <p className="auth-switch">
-            Need an account? <Link href="/register">Register as a worker</Link>
-          </p>}
-          {isLogin && !isAdminLogin && <p className="auth-switch">
-            Site administrator? <Link href="/admin-sign-in">Sign in to admin</Link>
-          </p>}
-          {isAdminLogin && <p className="auth-switch">
-            Worker account? <Link href="/login">Use worker sign-in</Link>
-          </p>}
-          {(isResetRequest || isResetPassword) && <p className="auth-switch">
-            <Link href={isResetPassword && invalidLink ? "/forgot-password" : "/login"}>
-              {isResetPassword && invalidLink ? "Request a new reset link" : "Back to sign in"}
-            </Link>
+          {isResetPassword && invalidLink && <p className="auth-switch">
+            <Link href="/forgot-password">Request a new reset link</Link>
           </p>}
         </section>
 
-        <aside className="auth-aside" aria-label={isAdminLogin ? "About administrator access" : "What happens next"}>
-          {isAdminLogin ? <>
+        {!isResetRequest && !isRegister && <aside className="auth-aside" aria-label={isAdminLogin ? "About administrator access" : isPasswordRecovery ? "Password recovery steps" : "What happens next"}>
+          {isPasswordRecovery ? <>
+            <p className="auth-aside-label">Account recovery</p>
+            <h2>Get back into your account.</h2>
+            <ol className="auth-steps">
+              <li><span className="step-mark" aria-hidden="true">1</span><div><strong>Request a reset link</strong><p>Enter the email address connected to your account.</p></div></li>
+              <li><span className="step-mark" aria-hidden="true">2</span><div><strong>Check your email</strong><p>Open the secure link we send you.</p></div></li>
+              <li><span className="step-mark" aria-hidden="true">3</span><div><strong>Choose a new password</strong><p>Return here and sign in with your new password.</p></div></li>
+            </ol>
+            <p className="auth-aside-note">For security, the confirmation message does not reveal whether an email matches an account.</p>
+          </> : isAdminLogin ? <>
             <p className="auth-aside-label">Administrator portal</p>
             <h2>Manage your workforce.</h2>
             <ol className="auth-steps">
@@ -213,19 +278,19 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
           <p className="auth-aside-label">Before your first workday</p>
           <h2>One clear step at a time.</h2>
           <ol className="auth-steps">
-            <li><span className="step-mark" aria-hidden="true">1</span><div><strong>Confirm your email</strong><p>We use it to protect access to your account.</p></div></li>
+            <li><span className="step-mark" aria-hidden="true">1</span><div><strong>Create your account</strong><p>Register with your name, email, and password. No confirmation email is needed.</p></div></li>
             <li><span className="step-mark" aria-hidden="true">2</span><div><strong>Wait for admin review</strong><p>Your category is assigned when your registration is approved.</p></div></li>
             <li><span className="step-mark" aria-hidden="true">3</span><div><strong>Record attendance</strong><p>Once approved, use your device camera and location at the site.</p></div></li>
           </ol>
           <p className="auth-aside-note">Submitted attendance is reviewed before it counts toward payroll.</p>
           </>}
-        </aside>
+        </aside>}
       </main>
 
-      <footer className="auth-footer">
+      {!isResetRequest && !isRegister && !isWorkerLogin && !isAdminLogin && <footer className="auth-footer">
         <span>Workforce Attendance</span>
         <Link href="/">Back to home</Link>
-      </footer>
+      </footer>}
     </div>
   );
 }

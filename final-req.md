@@ -27,16 +27,14 @@ between clock-in and clock-out.
 A worker can: - Register with their full name, email address, and a
 password. - Sign in with their email and password. - See whether
 registration is pending, approved, or rejected. - Clock in and clock out
-using a live camera capture and device GPS while signed in and approved.
-- View their attendance history and status. - Submit a
-missing-clock-out correction using a secure email link. - View whether a
-correction was approved or rejected.
+independently using a live camera capture and device GPS while signed in
+and approved. - View their attendance history and status.
 
 A worker cannot: - Choose their own worker category (Builder or
 Laborer). - Approve their registration or attendance. - Change their
-name, worker category, clock-in time, or GPS coordinates after
-submission. - Upload a photo from the gallery or file picker. - Change
-wage rates, work schedules, site location, or payroll.
+name, worker category, clock-in time, clock-out time, or GPS coordinates
+after submission. - Upload a photo from the gallery or file picker. -
+Change wage rates, work schedules, site location, or payroll.
 
 ### 2.2 Admin
 
@@ -47,11 +45,13 @@ location, geofence radius, and GPS accuracy limit. - Configure work
 hours, minimum-hour threshold, and breaks. - Configure daily wage rates
 by worker category and optionally override a rate for an individual
 worker. - Review attendance, approve or reject valid attendance, and
-inspect invalid submissions. - Review missing clock-outs and explicitly
-send correction emails to affected workers. - Approve or reject
-submitted attendance corrections. - View weekly dashboards and export
-reports. - Lock payroll periods and create audited adjustments when
-required. - Review audit logs.
+inspect invalid submissions. - Correct clock-in and clock-out times with
+a reason and audit trail. - Update attendance data each night to mark
+active workers with neither time recorded as absent. - Review missing
+clock-outs and explicitly send correction emails to affected workers. -
+Approve or reject submitted attendance corrections. - View weekly
+dashboards and export reports. - Lock payroll periods and create audited
+adjustments when required. - Review audit logs.
 
 ## 3. Registration requirements
 
@@ -112,7 +112,8 @@ server derives worker identity from the authenticated user ID; the
 worker cannot select or submit another worker identity. - A live camera
 photo captured in the browser. - GPS coordinates and reported GPS
 accuracy. - A server-generated timestamp. - A valid attendance state
-transition.
+transition. Clock-in and clock-out are independent events and either
+event may be submitted first.
 
 Gallery/file uploads are not allowed. The MVP detects exact photo reuse
 using a SHA-256 hash. It does not perform face recognition, liveness
@@ -136,16 +137,23 @@ invalid, including: - Missing or invalid authentication, or no linked
 active approved worker. - Missing photo or GPS data. - GPS accuracy
 outside the configured limit. - Location outside
 the configured radius. - Duplicate clock-in for the same worker and work
-date. - Clock-out without an eligible clock-in. - Clock-out earlier than
-or equal to clock-in. - Exact photo hash already used. - Invalid or
-disallowed state transition.
+date. - Duplicate clock-out for the same worker and work date. - Exact
+photo hash already used. - Invalid or disallowed state transition.
 
-A failed action must return a clear error and must not create a
-misleading approved attendance record.
+A single event remains incomplete and is not eligible for review or
+payroll. When both events exist in chronological order, the record moves
+to `pending_review`. If timestamps are reversed, it moves to
+`needs_correction` and cannot be approved or paid until an admin corrects
+the values. A failed action must return a clear error and must not create
+a misleading approved attendance record.
 
 ### 4.4 Admin review
 
 -   A complete, valid clock-in/out record is saved as `pending_review`.
+-   A record with only one event remains `in_progress` and is excluded
+    from payroll.
+-   A record with neither event is marked `absent` only through the
+    admin's explicit nightly **Update attendance data** action.
 -   Admin must approve or reject it before it contributes to finalized
     payroll.
 -   Admin rejection requires a reason.
@@ -155,11 +163,12 @@ misleading approved attendance record.
 
 ### 4.5 One attendance record per day
 
-MVP rule: - One attendance record per worker per local work date. - No
-split shifts or multiple clock-in/clock-out sessions in one day. -
-Enforce this with a database unique constraint and transaction-safe
-server logic. - Use idempotency keys to prevent duplicate records when a
-worker retries after a slow network response.
+MVP rule: - One attendance record per worker per local work date. - One
+clock-in and one clock-out event may be recorded independently per day.
+- No split shifts or repeated events of the same kind. - Enforce this
+with a database unique constraint and transaction-safe server logic. -
+Use idempotency keys to prevent duplicate records when a worker retries
+after a slow network response.
 
 ## 5. Forgotten clock-out and correction
 
@@ -173,8 +182,11 @@ worker retries after a slow network response.
 -   The job must be race-safe: if a clock-out arrives while the job is
     running, it must not incorrectly mark the record forgotten.
 
-A forgotten clock-in is not deleted and is not treated as an ordinary
-invalid clock-in. It remains available for correction.
+At the end of the day, an admin explicitly runs **Update attendance
+data** for the local work date. Active workers with no attendance row
+receive an `absent` row. Rows with either event recorded remain
+incomplete and are not marked absent. An absent or incomplete row can
+later be corrected by an admin with a reason and audit entry.
 
 ### 5.2 Admin-triggered email
 

@@ -1,9 +1,11 @@
+import { getBackendRequestErrorMessage } from "@/lib/network/backend-request-error";
+
 type SignupProvider = {
   auth: {
     signUp: (input: {
       email: string;
       password: string;
-      options: { data: { full_name: string }; emailRedirectTo: string };
+      options: { data: { full_name: string } };
     }) => Promise<{ error: unknown | null }>;
   };
 };
@@ -38,6 +40,21 @@ type PasswordUpdateProvider = {
 };
 
 const passwordResetMessage = "If an account matches that email, we’ll send a password reset link.";
+const accountAlreadyExistsMessage = "An account with this email already exists. Sign in or use a different email address.";
+
+function getRegistrationErrorMessage(error: unknown): string {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "user_already_exists"
+  ) {
+    return accountAlreadyExistsMessage;
+  }
+
+  return getBackendRequestErrorMessage(error) ??
+    "We could not create your account. Check your details or try again later.";
+}
 
 export type RegistrationInput = {
   fullName: unknown;
@@ -134,12 +151,6 @@ export function getPasswordRecoveryRedirectTo(
   return `${getSupabaseSiteOrigin(env)}/auth/reset-callback`;
 }
 
-export function getEmailConfirmationRedirectTo(
-  env: Record<string, string | undefined>,
-): string {
-  return `${getSupabaseSiteOrigin(env)}/auth/confirm`;
-}
-
 export function getAuthCallbackDestination(
   siteOrigin: string,
   hasValidSession: boolean,
@@ -186,7 +197,6 @@ export function normalizeRegistrationInput(
 export async function registerWithSupabase(
   client: SignupProvider,
   input: RegistrationInput,
-  emailRedirectTo: string,
 ): Promise<SafeAuthResult> {
   let registration: NormalizedRegistrationInput;
   try {
@@ -204,23 +214,19 @@ export async function registerWithSupabase(
       password: registration.password,
       options: {
         data: { full_name: registration.fullName },
-        emailRedirectTo,
       },
     });
 
     if (error) {
-      return {
-        ok: false,
-        message: "We could not create your account. Check your details or try again later.",
-      };
+      return { ok: false, message: getRegistrationErrorMessage(error) };
     }
 
-    return { ok: true, message: "Check your email to confirm your account." };
-  } catch {
     return {
-      ok: false,
-      message: "We could not create your account. Check your details or try again later.",
+      ok: true,
+      message: "Account created successfully. An administrator will review your registration.",
     };
+  } catch (error) {
+    return { ok: false, message: getRegistrationErrorMessage(error) };
   }
 }
 
@@ -237,10 +243,24 @@ export async function loginWithSupabase(
 
   try {
     const { error } = await client.auth.signInWithPassword({ email, password });
-    if (error) return { ok: false, message: "Email or password is incorrect." };
+    if (error) {
+      const backendRequestError = getBackendRequestErrorMessage(error);
+      if (backendRequestError) return { ok: false, message: backendRequestError };
+      const isTransientFetchFailure = typeof error === "object"
+        && error !== null
+        && "name" in error
+        && error.name === "AuthRetryableFetchError";
+
+      return {
+        ok: false,
+        message: isTransientFetchFailure
+          ? "Sign-in is temporarily unavailable. Check your connection and try again."
+          : "Email or password is incorrect.",
+      };
+    }
     return { ok: true, message: "Signed in successfully." };
-  } catch {
-    return { ok: false, message: "We could not sign you in. Please try again." };
+  } catch (error) {
+    return { ok: false, message: getBackendRequestErrorMessage(error) ?? "Sign-in is temporarily unavailable. Check your connection and try again." };
   }
 }
 
@@ -267,8 +287,12 @@ export async function requestPasswordResetWithSupabase(
   }
 
   try {
-    await client.auth.resetPasswordForEmail(email, { redirectTo });
-  } catch {
+    const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+    const networkError = getBackendRequestErrorMessage(error);
+    if (networkError) return { ok: false, message: networkError };
+  } catch (error) {
+    const networkError = getBackendRequestErrorMessage(error);
+    if (networkError) return { ok: false, message: networkError };
     // Keep the response identical for existing, missing, and provider-rejected accounts.
   }
   return { ok: true, message: passwordResetMessage };
@@ -292,7 +316,7 @@ export async function updatePasswordWithSupabase(
     const { error } = await client.auth.updateUser({ password });
     if (error) return { ok: false, message: "We could not update your password. Try again." };
     return { ok: true, message: "Your password has been updated. You can now sign in." };
-  } catch {
-    return { ok: false, message: "We could not update your password. Try again." };
+  } catch (error) {
+    return { ok: false, message: getBackendRequestErrorMessage(error) ?? "We could not update your password. Try again." };
   }
 }
