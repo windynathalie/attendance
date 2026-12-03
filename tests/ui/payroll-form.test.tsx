@@ -46,14 +46,14 @@ it.each([
   expect(hours.getAllByRole("button")).toHaveLength(24);
   expect(hours.getByRole("button", { name: defaultHour, pressed: true })).toBeInTheDocument();
   fireEvent.click(hours.getByRole("button", { name: "23" }));
-  fireEvent.click(picker.getByRole("button", { name: "Minute 00" }));
+  fireEvent.click(picker.getByRole("button", { name: /^Minute\s*00$/ }));
   fireEvent.click(within(picker.getByRole("group", { name: "Minutes" })).getByRole("button", { name: "45" }));
   fireEvent.click(picker.getByRole("button", { name: "Set time" }));
   expect(field).toHaveValue("23:45");
 
   fireEvent.keyDown(field, { key: "Enter" });
   expect(within(picker.getByRole("group", { name: "Hours" })).getByRole("button", { name: "23", pressed: true })).toBeInTheDocument();
-  expect(picker.getByRole("button", { name: "Minute 45" })).toBeInTheDocument();
+  expect(picker.getByRole("button", { name: /^Minute\s*45$/ })).toBeInTheDocument();
   fireEvent.click(picker.getByRole("button", { name: "Cancel" }));
   expect(field).toHaveValue("23:45");
 });

@@ -45,14 +45,14 @@ describe("signInAdmin", () => {
     signOut.mockResolvedValue({ error: null });
   });
 
-  it("sends a confirmed admin directly to the admin registrations page", async () => {
+  it("sends a confirmed admin directly to the admin homepage", async () => {
     const query = makeMembershipQuery({ user_id: "admin-user" });
     from.mockReturnValue(query);
 
     await expect(signInAdmin(makeForm())).resolves.toEqual({
       success: true,
       message: "Signed in successfully.",
-      redirectTo: "/admin/registrations",
+      redirectTo: "/admin",
     });
     expect(query.select).toHaveBeenCalledWith("user_id");
     expect(query.eq).toHaveBeenCalledWith("user_id", "admin-user");

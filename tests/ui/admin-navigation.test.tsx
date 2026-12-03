@@ -1,31 +1,39 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { afterEach, describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminNavigation } from "../../src/components/admin/admin-navigation";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+vi.mock("@/app/actions/logout", () => ({
+  signOutAdminAndRedirect: vi.fn(),
+  signOutAndRedirect: vi.fn(),
+}));
 
 describe("AdminNavigation", () => {
   afterEach(cleanup);
 
-  it("keeps every admin destination available from the shared navigation", () => {
-    render(<AdminNavigation currentPath="/admin/registrations" />);
-    const navigation = within(screen.getByRole("navigation", { name: "Administrator" }));
+  it("opens quick access with home, back, and sign-out actions", async () => {
+    const user = userEvent.setup();
+    render(<AdminNavigation back={{ href: "/admin/workers", label: "Back to workers" }} />);
+    const actions = within(screen.getByRole("group", { name: "Admin quick access" }));
+    const toggle = actions.getByRole("button", { name: "Show quick access actions" });
 
-    expect(navigation.getByRole("link", { name: "Registrations" })).toHaveAttribute("href", "/admin/registrations");
-    expect(navigation.getByRole("link", { name: "Workers" })).toHaveAttribute("href", "/admin/workers");
-    expect(navigation.getByRole("link", { name: "Attendance" })).toHaveAttribute("href", "/admin/attendance");
-    expect(navigation.getByRole("link", { name: "Payroll" })).toHaveAttribute("href", "/admin/payroll");
-    expect(navigation.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/admin/settings");
-    expect(navigation.getByRole("link", { name: "Worker view" })).toHaveAttribute("href", "/worker");
-    expect(navigation.getByRole("link", { name: "Registrations" })).toHaveAttribute("aria-current", "page");
-    expect(navigation.getByRole("link", { name: "Workers" })).not.toHaveAttribute("aria-current");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(actions.getByRole("link", { name: "Go to admin home" })).toHaveAttribute("href", "/admin");
+    expect(actions.getByRole("link", { name: "Back to workers" })).toHaveAttribute("href", "/admin/workers");
+    expect(actions.getByRole("button", { name: "Sign out" })).toBeVisible();
   });
 
-  it("marks the currently selected section", () => {
-    render(<AdminNavigation currentPath="/admin/payroll" />);
-    const navigation = within(screen.getByRole("navigation", { name: "Administrator" }));
+  it("shows sign-out directly on the admin homepage", () => {
+    render(<AdminNavigation isHomepage />);
+    const actions = within(screen.getByRole("group", { name: "Admin quick access" }));
 
-    expect(navigation.getByRole("link", { name: "Payroll" })).toHaveAttribute("aria-current", "page");
-    expect(navigation.getByRole("link", { name: "Settings" })).not.toHaveAttribute("aria-current");
+    expect(actions.getByRole("button", { name: "Sign out" })).toBeVisible();
+    expect(actions.queryByRole("button", { name: "Show quick access actions" })).not.toBeInTheDocument();
   });
 });

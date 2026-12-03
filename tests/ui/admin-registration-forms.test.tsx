@@ -16,8 +16,10 @@ describe("RegistrationDecisionForms", () => {
     mocks.decideWorkerRegistration.mockResolvedValue({ success: true, message: "Worker approved." });
   });
 
-  it("offers only the two admin-owned worker categories", () => {
-    render(<RegistrationDecisionForms workerId="worker-1" />);
+  it("offers only the two admin-owned worker categories", async () => {
+    const user = userEvent.setup();
+    render(<RegistrationDecisionForms workerId="worker-1" onSuccess={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Approve" }));
 
     expect(screen.getByRole("combobox", { name: "Worker category" })).toHaveValue("");
     expect(screen.getByRole("option", { name: "Builder" })).toBeInTheDocument();
@@ -27,7 +29,8 @@ describe("RegistrationDecisionForms", () => {
 
   it("submits the worker and category to the approval action", async () => {
     const user = userEvent.setup();
-    render(<RegistrationDecisionForms workerId="worker-1" />);
+    render(<RegistrationDecisionForms workerId="worker-1" onSuccess={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Approve" }));
 
     await user.selectOptions(screen.getByRole("combobox", { name: "Worker category" }), "builder");
     await user.click(screen.getByRole("button", { name: "Approve worker" }));
@@ -41,10 +44,14 @@ describe("RegistrationDecisionForms", () => {
 
   it("requires a rejection reason and exposes errors accessibly", async () => {
     const user = userEvent.setup();
-    render(<RegistrationDecisionForms workerId="worker-1" />);
+    render(<RegistrationDecisionForms workerId="worker-1" onSuccess={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Reject" }));
 
     const reason = screen.getByRole("textbox", { name: "Rejection reason" });
     expect(reason).toBeRequired();
+    await user.click(screen.getByRole("button", { name: "Reject registration" }));
+    expect(reason).toHaveAccessibleDescription("Enter a rejection reason.");
+    expect(mocks.decideWorkerRegistration).not.toHaveBeenCalled();
     await user.type(reason, "Duplicate registration");
     await user.click(screen.getByRole("button", { name: "Reject registration" }));
 

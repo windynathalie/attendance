@@ -32,7 +32,7 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
   const [success, setSuccess] = useState(initialNotice);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<AuthField, string>>>({});
   const errorRef = useRef<HTMLParagraphElement>(null);
-  const registrationRedirectRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const registrationRedirectRef = useRef<number | null>(null);
   const isRegister = mode === "register";
   const isWorkerLogin = mode === "login";
   const isAdminLogin = mode === "admin-login";

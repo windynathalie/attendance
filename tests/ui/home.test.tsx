@@ -8,20 +8,10 @@ describe("public home page", () => {
   it("introduces the attendance service and offers sign-in and worker registration", () => {
     render(<Home />);
 
-    expect(
-      screen.getByRole("heading", { name: /workforce attendance/i, level: 1 }),
-    ).toBeTruthy();
-    expect(
-      screen
-        .getAllByRole("link", { name: /register as a worker/i })
-        .every((link) => link.getAttribute("href") === "/register"),
-    ).toBe(true);
-    expect(
-      screen.getAllByRole("link")
-        .filter((link) => link.textContent?.trim() === "Sign in")
-        .every((link) => link.getAttribute("href") === "/login"),
-    ).toBe(true);
-    expect(screen.getByText("Admin sign in").closest("a")).toHaveAttribute("href", "/admin-sign-in");
+    expect(screen.getByText("Workforce Attendance")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Attendance, made clear.", level: 1 })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Register" })).toHaveAttribute("href", "/register");
+    expect(screen.getByRole("link", { name: "Sign In" })).toHaveAttribute("href", "/sign-in");
   });
 
   it("does not present prototype counts as live attendance data", () => {
