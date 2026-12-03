@@ -16,12 +16,11 @@ function getPageNumber(value: string | string[] | undefined): number {
 
 export default async function AdminWorkersPage({ searchParams }: { searchParams: WorkerSearchParams }) {
   const [{ client }, query] = await Promise.all([requireAdmin(), searchParams]);
-  const { data: sites } = await client.from("site_config_versions")
-    .select("timezone, effective_from, effective_to")
-    .order("effective_from", { ascending: false });
+  const { data: sites } = await client.rpc("admin_get_location_rules");
   const currentDate = new Date();
-  const site = sites?.find((row) => row.effective_from <= dateInTimeZone(currentDate, row.timezone)
-    && (!row.effective_to || row.effective_to > dateInTimeZone(currentDate, row.timezone)));
+  const site = Array.isArray(sites)
+    ? (sites as { is_active: boolean; timezone: string }[]).find((row) => row.is_active)
+    : undefined;
   const timeZone = site?.timezone ?? "UTC";
 
   return <main className="admin-page">

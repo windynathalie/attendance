@@ -1,7 +1,7 @@
 import { AdminQuickAccess } from "@/components/admin/admin-quick-access";
 import { BrandMark } from "@/components/brand-mark";
 
-export function AdminNavigation({ isHomepage = false }: { isHomepage?: boolean }) {
+export function AdminNavigation({ isHomepage = false, back }: { isHomepage?: boolean; back?: { href: string; label: string } }) {
   return (
     <>
       <header className="admin-header">
@@ -12,7 +12,7 @@ export function AdminNavigation({ isHomepage = false }: { isHomepage?: boolean }
           <span className="admin-role-label">Administrator</span>
         </div>
       </header>
-      <AdminQuickAccess isHomepage={isHomepage} />
+      <AdminQuickAccess isHomepage={isHomepage} back={back} />
     </>
   );
 }

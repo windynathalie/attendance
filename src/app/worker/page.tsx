@@ -7,6 +7,7 @@ import { describeWorkerStatus, type WorkerLifecycleStatus } from "@/lib/auth/wor
 import { ServerClock } from "@/components/attendance/server-clock";
 import { AdminQuickAccess } from "@/components/admin/admin-quick-access";
 import { WorkerAttendanceActions } from "@/components/attendance/worker-attendance-actions";
+import { WorkerCorrectionCard, type WorkerCorrection } from "@/components/attendance/worker-correction-form";
 import { dateInTimeZone, timeZoneLabel } from "@/lib/dates/site-local";
 
 const workerStatuses = new Set<WorkerLifecycleStatus>([
@@ -16,13 +17,23 @@ const workerStatuses = new Set<WorkerLifecycleStatus>([
   "deactivated",
   "deleted",
 ]);
+const correctionsPageSize = 10;
+const correctionDateFormat = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "2-digit",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
 type WorkerHomePageProps = {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; correctionsPage?: string | string[] }>;
 };
 
 export default async function WorkerHomePage({ searchParams }: WorkerHomePageProps) {
-  const { error: pageError } = await searchParams;
+  const { error: pageError, correctionsPage } = await searchParams;
+  const requestedPage = Number(Array.isArray(correctionsPage) ? correctionsPage[0] : correctionsPage);
+  let correctionPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, 100_000) : 1;
   let supabase;
   try {
     supabase = await createSupabaseServerClient();
@@ -52,13 +63,21 @@ export default async function WorkerHomePage({ searchParams }: WorkerHomePagePro
   const siteTimezone = siteContext?.timezone;
   const serverNow = new Date();
   const today = siteTimezone ? dateInTimeZone(serverNow, siteTimezone) : null;
-  const weekStart = today ? daysBefore(today, 6) : null;
-  const { data: attendanceHistory } = status.canAttend && weekStart && today
+  const { data: todayRecord } = status.canAttend && today
     ? await supabase.from("attendance_days")
-      .select("id, work_date, status, clock_in_at, clock_out_at, counted_payable_seconds, earned_rupiah, rejection_reason")
-      .eq("worker_id", worker.id).gte("work_date", weekStart).lte("work_date", today)
-      .order("work_date", { ascending: false }).limit(7)
-    : { data: [] };
+      .select("status, clock_in_at, clock_out_at, work_timezone, rejection_reason, clock_in_approved_at, clock_in_rejected_at, clock_out_approved_at, clock_out_rejected_at")
+      .eq("worker_id", worker.id).eq("work_date", today).maybeSingle()
+    : { data: null };
+  const fetchCorrections = (page: number) => supabase.rpc("worker_list_attendance_corrections", undefined, { count: "exact" })
+    .order("work_date", { ascending: true })
+    .range((page - 1) * correctionsPageSize, page * correctionsPageSize - 1);
+  let correctionResult = status.canAttend ? await fetchCorrections(correctionPage) : null;
+  const correctionPageCount = Math.max(1, Math.ceil((correctionResult?.count ?? 0) / correctionsPageSize));
+  if (correctionResult && correctionResult.count !== null && correctionPage > correctionPageCount) {
+    correctionPage = correctionPageCount;
+    correctionResult = await fetchCorrections(correctionPage);
+  }
+  const { data: corrections, error: correctionsError } = correctionResult ?? {};
   const { data: categoryHistory } = status.canAttend
     ? await supabase.from("worker_category_history").select("worker_type,effective_from,effective_to")
       .eq("worker_id", worker.id).order("effective_from", { ascending: false })
@@ -67,10 +86,19 @@ export default async function WorkerHomePage({ searchParams }: WorkerHomePagePro
     ? categoryHistory?.find((entry) => entry.effective_from <= today && (!entry.effective_to || entry.effective_to > today))?.worker_type ?? worker.worker_type
     : worker.worker_type;
   const category = currentWorkerType === "builder" ? "Builder" : currentWorkerType === "laborer" ? "Laborer" : null;
-  const todayRecord = attendanceHistory?.find((entry) => entry.work_date === today);
   const isActive = status.canAttend;
   const statusLabel = worker.status === "active" ? "Active user" : status.label;
   const statusDescription = worker.status === "active" ? "Your account is active for attendance." : status.description;
+  const hasClockReviews = todayRecord?.clock_in_approved_at || todayRecord?.clock_in_rejected_at
+    || todayRecord?.clock_out_approved_at || todayRecord?.clock_out_rejected_at;
+  const legacyReviewStatus = !hasClockReviews && (todayRecord?.status === "approved" || todayRecord?.status === "rejected")
+    ? todayRecord.status
+    : "pending_review";
+  const clockInRejectedAt = todayRecord?.clock_in_rejected_at;
+  const clockOutRejectedAt = todayRecord?.clock_out_rejected_at;
+  const rejectionOrder = clockInRejectedAt && clockOutRejectedAt
+    ? Date.parse(clockInRejectedAt) - Date.parse(clockOutRejectedAt)
+    : 0;
 
   return (
     <main className={`worker-home${worker.status === "pending" ? " is-pending" : ""}`}>
@@ -110,33 +138,35 @@ export default async function WorkerHomePage({ searchParams }: WorkerHomePagePro
               initialTime={serverNow.toISOString()}
               timeZone={siteTimezone}
             />}
-            {todayRecord && siteTimezone && <div className="attendance-current" aria-live="polite">
-              <h2>Today’s attendance</h2>
-              <span className={`worker-status-chip is-${todayRecord.status}`}>{todayRecord.status.replaceAll("_", " ")}</span>
-              <dl className="attendance-time-list">
-                <div><dt>Clock In</dt><dd>{todayRecord.clock_in_at ? formatTime(todayRecord.clock_in_at, siteTimezone) : "Not recorded yet"}</dd></div>
-                <div><dt>Clock Out</dt><dd>{todayRecord.clock_out_at ? formatTime(todayRecord.clock_out_at, siteTimezone) : "Not recorded yet"}</dd></div>
-              </dl>
-              {!todayRecord.clock_in_at && todayRecord.status !== "absent" && <p className="attendance-time-error" role="alert">Clock in was not recorded for this day.</p>}
-              {!todayRecord.clock_out_at && todayRecord.status === "forgotten" && <p className="attendance-time-error" role="alert">Clock out was not recorded for this day.</p>}
-              {todayRecord.status === "needs_correction" && <p className="attendance-time-error" role="alert">The recorded times are out of order. Ask an administrator to correct them.</p>}
-              {todayRecord.status === "absent" && <p className="worker-attendance-time-note">This day was marked absent. Contact an administrator if the record needs correction.</p>}
-              {todayRecord.rejection_reason && <p>Review note: {todayRecord.rejection_reason}</p>}
-            </div>}
-            <section className="attendance-history" aria-labelledby="history-title">
-              <h2 id="history-title">Recent Attendance · Last 7 Days</h2>
-              {attendanceHistory?.length ? <ul>{attendanceHistory.map((entry) => (
-                <li key={entry.id}>
-                  <strong className="attendance-history-date">{formatDate(entry.work_date, siteTimezone ?? "UTC")}</strong>
-                  <span className={`worker-status-chip is-${entry.status}`}>{entry.status.replaceAll("_", " ")}</span>
-                  <span><strong>Clock In:</strong> {entry.clock_in_at ? formatTime(entry.clock_in_at, siteTimezone ?? "UTC") : "Not recorded"}</span>
-                  <span><strong>Clock Out:</strong> {entry.clock_out_at ? formatTime(entry.clock_out_at, siteTimezone ?? "UTC") : "Not recorded"}</span>
-                  {!entry.clock_in_at && entry.status !== "absent" && <p className="attendance-time-error" role="alert">Clock in was not recorded.</p>}
-                  {!entry.clock_out_at && entry.status !== "absent" && today && entry.work_date < today && <p className="attendance-time-error" role="alert">Clock out was not recorded.</p>}
-                  {entry.status === "needs_correction" && <p className="attendance-time-error" role="alert">The recorded times are out of order and need admin correction.</p>}
-                </li>
-              ))}</ul> : <p>No attendance records in the last 7 days.</p>}
-            </section>
+            {todayRecord && siteTimezone && <section className="attendance-current" aria-labelledby="today-attendance-title" aria-live="polite">
+              <header className="attendance-current-header">
+                <h2 id="today-attendance-title">Today’s attendance</h2>
+                {["absent", "forgotten", "needs_correction"].includes(todayRecord.status) && (
+                  <span className={`worker-status-chip is-${todayRecord.status}`}>{todayRecord.status.replaceAll("_", " ")}</span>
+                )}
+              </header>
+              <div className="attendance-time-list">
+                <AttendanceClockRow
+                  label="Clock In"
+                  time={todayRecord.clock_in_at}
+                  timeZone={todayRecord.work_timezone}
+                  reviewStatus={todayRecord.clock_in_rejected_at ? "rejected" : todayRecord.clock_in_approved_at ? "approved" : legacyReviewStatus}
+                  rejectionReason={rejectionOrder >= 0 ? todayRecord.rejection_reason : null}
+                />
+                <AttendanceClockRow
+                  label="Clock Out"
+                  time={todayRecord.clock_out_at}
+                  timeZone={todayRecord.work_timezone}
+                  reviewStatus={todayRecord.clock_out_rejected_at ? "rejected" : todayRecord.clock_out_approved_at ? "approved" : legacyReviewStatus}
+                  rejectionReason={rejectionOrder <= 0 ? todayRecord.rejection_reason : null}
+                />
+              </div>
+              {todayRecord.status === "needs_correction" && <p className="attendance-time-error" role="alert">The recorded times are out of order.</p>}
+              {(!todayRecord.clock_in_at || !todayRecord.clock_out_at || clockInRejectedAt || clockOutRejectedAt
+                || ["needs_correction", "absent", "rejected"].includes(todayRecord.status)) && (
+                <p><a href="#corrections-title">How to correct your attendance</a></p>
+              )}
+            </section>}
           </>
         ) : (
           <>
@@ -150,29 +180,75 @@ export default async function WorkerHomePage({ searchParams }: WorkerHomePagePro
           </>
         )}
       </section>
+      {isActive && (
+        <section className="worker-status-panel worker-corrections" aria-labelledby="corrections-title">
+          <h2 id="corrections-title">Attendance Corrections</h2>
+          {correctionsError ? <p role="alert">Attendance corrections could not be loaded. Refresh to try again.</p>
+            : corrections?.length ? <ul className="registration-list worker-directory-list" role="list">{(corrections as WorkerCorrection[]).map((correction) => (
+              <WorkerCorrectionCard key={correction.id} correction={correction} now={serverNow.toISOString()}
+                dateLabel={correctionDateFormat.format(new Date(`${correction.work_date}T00:00:00Z`))} />
+            ))}</ul> : <p>No attendance corrections assigned.</p>}
+          {!correctionsError && (
+            <nav className="worker-pagination" aria-label="Attendance corrections pagination">
+              {correctionPage > 1
+                ? <Link className="worker-page-button" href={`/worker?correctionsPage=${correctionPage - 1}#corrections-title`}>Previous</Link>
+                : <button className="worker-page-button is-disabled" type="button" disabled>Previous</button>}
+              <span className="worker-page-summary">Page {correctionPage} of {correctionPageCount}</span>
+              {correctionPage < correctionPageCount
+                ? <Link className="worker-page-button" href={`/worker?correctionsPage=${correctionPage + 1}#corrections-title`}>Next</Link>
+                : <button className="worker-page-button is-disabled" type="button" disabled>Next</button>}
+            </nav>
+          )}
+        </section>
+      )}
     </main>
   );
 }
 
-function daysBefore(date: string, days: number) {
-  const result = new Date(`${date}T00:00:00.000Z`);
-  result.setUTCDate(result.getUTCDate() - days);
-  return result.toISOString().slice(0, 10);
-}
+const reviewDisplay = {
+  approved: { label: "Approved", color: "#86efac" },
+  rejected: { label: "Rejected", color: "#fca5a5" },
+  pending_review: { label: "Pending review", color: "#7dd3fc" },
+};
 
-function formatTime(value: string, timeZone: string) {
-  const date = new Date(value);
-  return `${date.toLocaleTimeString("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" })} ${timeZoneLabel(date, timeZone)}`;
-}
+function AttendanceClockRow({ label, time, timeZone, reviewStatus, rejectionReason }: {
+  label: string;
+  time: string | null;
+  timeZone: string;
+  reviewStatus: keyof typeof reviewDisplay;
+  rejectionReason: string | null;
+}) {
+  const recordedAt = time ? new Date(time) : null;
+  const review = reviewDisplay[reviewStatus];
 
-function formatDate(value: string, timeZone: string) {
-  return new Date(`${value}T12:00:00Z`).toLocaleDateString("en-GB", {
-    timeZone,
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  return (
+    <div>
+      <h3>{label}</h3>
+      <dl className="attendance-clock-details">
+        <div>
+          <dt>Time:</dt>
+          <dd>{recordedAt && time ? (
+            <time className="attendance-clock-time" dateTime={time}>
+              {recordedAt.toLocaleTimeString("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" })}
+              {" "}<span>{timeZoneLabel(recordedAt, timeZone)}</span>
+            </time>
+          ) : "—"}</dd>
+        </div>
+        <div>
+          <dt>Status:</dt>
+          <dd>{time
+            ? <span style={{ color: review.color }}>{review.label}</span>
+            : "Not recorded yet"}</dd>
+        </div>
+        {time && reviewStatus === "rejected" && (
+          <div>
+            <dt>Reason:</dt>
+            <dd>{rejectionReason || "Reason unavailable"}</dd>
+          </div>
+        )}
+      </dl>
+    </div>
+  );
 }
 
 function Unavailable({ message }: { message: string }) {

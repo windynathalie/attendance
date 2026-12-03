@@ -44,7 +44,11 @@ function SignOutButton({ isWorker = false }: { isWorker?: boolean }) {
   </>;
 }
 
-export function AdminQuickAccess({ isHomepage, isPublic = false, isWorker = false, includeSignIn = false, includeRegister = true }: { isHomepage?: boolean; isPublic?: boolean; isWorker?: boolean; includeSignIn?: boolean; includeRegister?: boolean }) {
+function BackIcon() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M19.25 12H4.75m0 0 6.5-6.5m-6.5 6.5 6.5 6.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" /></svg>;
+}
+
+export function AdminQuickAccess({ isHomepage, isPublic = false, isWorker = false, includeSignIn = false, includeRegister = true, back }: { isHomepage?: boolean; isPublic?: boolean; isWorker?: boolean; includeSignIn?: boolean; includeRegister?: boolean; back?: { href: string; label: string } }) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const dockRef = useRef<HTMLDivElement>(null);
@@ -84,13 +88,16 @@ export function AdminQuickAccess({ isHomepage, isPublic = false, isWorker = fals
           if (window.history.length > 1) router.back();
           else router.replace("/");
         }}>
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M19.25 12H4.75m0 0 6.5-6.5m-6.5 6.5 6.5 6.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" /></svg>
+          <BackIcon />
         </button>
       </> : isWorker ? <SignOutButton isWorker /> : <>
         <Link className="admin-quick-access-button" href="/admin" aria-label="Go to admin home" title="Home">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m3.75 10.5 8.25-6.75 8.25 6.75M5.75 9v10.25h12.5V9M9.5 19.25v-6.5h5v6.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" /></svg>
         </Link>
         <SignOutButton />
+        {back && <Link className="admin-quick-access-button" href={back.href} aria-label={back.label} title={back.label}>
+          <BackIcon />
+        </Link>}
       </>}
     </div>
     <button

@@ -141,13 +141,11 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
             </div>
             <h1 id="auth-title">{title}</h1>
             {!isResetRequest && !isRegister && <p>
-              {isRegister
-                ? "Enter your name, email, and password. After you confirm your email, an administrator reviews your registration."
-                : isAdminLogin
-                  ? "Use the account the site owner gave administrator access. We’ll take you straight to worker registrations."
-                  : isLogin
-                    ? "Use the email address and password you used to register."
-                    : "Set a new password for your account. Use 8 to 128 characters."}
+              {isAdminLogin
+                ? "Use the account the site owner gave administrator access. We’ll take you straight to worker registrations."
+                : isLogin
+                  ? "Use the email address and password you used to register."
+                  : "Set a new password for your account. Use 8 to 128 characters."}
             </p>}
           </div>
 
@@ -158,7 +156,7 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
               <li><span className="step-mark" aria-hidden="true">2</span><div><strong>Check your email</strong><p>If it matches an account, look for the link in your inbox or spam folder.</p></div></li>
               <li><span className="step-mark" aria-hidden="true">3</span><div><strong>Set a new password</strong><p>Open the reset link and follow the instructions.</p></div></li>
             </ol> : <ol className="auth-steps auth-steps-inline" aria-label="Worker registration steps">
-              <li><span className="step-mark" aria-hidden="true">1</span><div><strong>Account created</strong><p>Your registration is saved. No confirmation email is needed.</p></div></li>
+              <li><span className="step-mark" aria-hidden="true">1</span><div><strong>Account created</strong><p>Sign in with the email and password you used to register.</p></div></li>
               <li><span className="step-mark" aria-hidden="true">2</span><div><strong>Wait for admin review</strong><p>An administrator reviews your registration and assigns your worker category.</p></div></li>
               <li><span className="step-mark" aria-hidden="true">3</span><div><strong>Record attendance</strong><p>Once approved, use your device camera and location at the site.</p></div></li>
             </ol>}
@@ -278,7 +276,7 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
           <p className="auth-aside-label">Before your first workday</p>
           <h2>One clear step at a time.</h2>
           <ol className="auth-steps">
-            <li><span className="step-mark" aria-hidden="true">1</span><div><strong>Create your account</strong><p>Register with your name, email, and password. No confirmation email is needed.</p></div></li>
+            <li><span className="step-mark" aria-hidden="true">1</span><div><strong>Create your account</strong><p>Register with your name, email, and password.</p></div></li>
             <li><span className="step-mark" aria-hidden="true">2</span><div><strong>Wait for admin review</strong><p>Your category is assigned when your registration is approved.</p></div></li>
             <li><span className="step-mark" aria-hidden="true">3</span><div><strong>Record attendance</strong><p>Once approved, use your device camera and location at the site.</p></div></li>
           </ol>
