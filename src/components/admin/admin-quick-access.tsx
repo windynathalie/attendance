@@ -48,7 +48,7 @@ function BackIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M19.25 12H4.75m0 0 6.5-6.5m-6.5 6.5 6.5 6.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" /></svg>;
 }
 
-export function AdminQuickAccess({ isHomepage, isPublic = false, isWorker = false, includeSignIn = false, includeRegister = true, back }: { isHomepage?: boolean; isPublic?: boolean; isWorker?: boolean; includeSignIn?: boolean; includeRegister?: boolean; back?: { href: string; label: string } }) {
+export function AdminQuickAccess({ isHomepage, isPublic = false, isWorker = false, includeSignIn = false, includeRegister = true, includeBack = true, back }: { isHomepage?: boolean; isPublic?: boolean; isWorker?: boolean; includeSignIn?: boolean; includeRegister?: boolean; includeBack?: boolean; back?: { href: string; label: string } }) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const dockRef = useRef<HTMLDivElement>(null);
@@ -84,12 +84,12 @@ export function AdminQuickAccess({ isHomepage, isPublic = false, isWorker = fals
         {includeSignIn && <Link className="admin-quick-access-button" href="/sign-in" aria-label="Sign in" title="Sign in">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M14 4.75h4.5A1.75 1.75 0 0 1 20.25 6.5v11a1.75 1.75 0 0 1-1.75 1.75H14M4 12h10m0 0-4-4m4 4-4 4" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" /></svg>
         </Link>}
-        <button className="admin-quick-access-button" type="button" aria-label="Back" title="Back" onClick={() => {
+        {includeBack && <button className="admin-quick-access-button" type="button" aria-label="Back" title="Back" onClick={() => {
           if (window.history.length > 1) router.back();
           else router.replace("/");
         }}>
           <BackIcon />
-        </button>
+        </button>}
       </> : isWorker ? <SignOutButton isWorker /> : <>
         <Link className="admin-quick-access-button" href="/admin" aria-label="Go to admin home" title="Home">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m3.75 10.5 8.25-6.75 8.25 6.75M5.75 9v10.25h12.5V9M9.5 19.25v-6.5h5v6.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" /></svg>

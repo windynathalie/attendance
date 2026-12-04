@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { BrandMark } from "@/components/brand-mark";
 import { AdminQuickAccess } from "@/components/admin/admin-quick-access";
 import { FieldError } from "@/components/ui/field-error";
 import { getBackendRequestErrorMessage } from "@/lib/network/backend-request-error";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useRef, useState, useTransition } from "react";
+import { type ComponentPropsWithoutRef, FormEvent, useEffect, useRef, useState, useTransition } from "react";
 
 export type AuthFormResult = {
   success?: boolean;
@@ -25,6 +24,45 @@ type AuthFormProps = {
 
 type AuthField = "fullName" | "email" | "password";
 
+type PasswordInputProps = Omit<ComponentPropsWithoutRef<"input">, "type"> & {
+  id: string;
+  label: string;
+};
+
+function PasswordInput({ id, label, ...props }: PasswordInputProps) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <>
+      <label htmlFor={id}>{label}</label>
+      <div className="password-input">
+        <input {...props} id={id} type={visible ? "text" : "password"} required />
+        <button
+          className="password-toggle"
+          type="button"
+          aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`}
+          aria-controls={id}
+          onClick={() => setVisible((current) => !current)}
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            {visible ? (
+              <>
+                <path d="M10.7 5.1A11 11 0 0 1 12 5c6 0 10 7 10 7a19 19 0 0 1-3.1 3.8M6.2 6.2C3.6 8.1 2 12 2 12s4 7 10 7a10 10 0 0 0 5.8-1.8" />
+                <path d="M10 10a3 3 0 0 0 4 4M3 3l18 18" />
+              </>
+            ) : (
+              <>
+                <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </>
+            )}
+          </svg>
+        </button>
+      </div>
+    </>
+  );
+}
+
 export default function AuthForm({ mode, action, invalidLink = false, initialNotice = "", initialError = "" }: AuthFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -34,7 +72,6 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
   const errorRef = useRef<HTMLParagraphElement>(null);
   const registrationRedirectRef = useRef<number | null>(null);
   const isRegister = mode === "register";
-  const isWorkerLogin = mode === "login";
   const isAdminLogin = mode === "admin-login";
   const isLogin = mode === "login" || isAdminLogin;
   const isResetRequest = mode === "reset-request";
@@ -122,16 +159,12 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
 
   return (
     <div className="auth-page">
-      {(isResetRequest || isRegister || isWorkerLogin || isAdminLogin) && <AdminQuickAccess isPublic includeSignIn={isRegister || isResetRequest} includeRegister={!isRegister} />}
-      {!isResetRequest && !isRegister && !isWorkerLogin && !isAdminLogin && <header className="auth-header">
-        <Link className="wordmark" href="/" aria-label="Workforce Attendance home">
-          <span className="wordmark-mark"><BrandMark /></span>
-          <span>Workforce Attendance</span>
-        </Link>
-        <Link className="nav-link" href={isRegister || isAdminLogin || isPasswordRecovery ? "/sign-in" : "/register"}>
-          {isRegister ? "Sign in" : isAdminLogin ? "Other sign-in options" : isPasswordRecovery ? "Back to sign in" : "Register"}
-        </Link>
-      </header>}
+      <AdminQuickAccess
+        isPublic
+        includeSignIn={isRegister || isResetRequest}
+        includeRegister={!isRegister && !isResetPassword}
+        includeBack={!isResetPassword}
+      />
 
       <main className={`auth-layout${isResetRequest ? " auth-layout-sign-in" : isRegister ? " auth-layout-register" : ""}`}>
         <section className="auth-panel" aria-labelledby="auth-title">
@@ -212,12 +245,11 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
               {(isRegister || isLogin || isResetRequest) && fieldErrors.email && <FieldError id="email-error" message={fieldErrors.email} />}
             </div>}
             {!isResetRequest && <div className="form-field">
-              <label htmlFor="password">{isResetPassword ? "New password" : "Password"}</label>
-              <input
+              <PasswordInput
+                label={isResetPassword ? "New password" : "Password"}
                 autoComplete={isResetPassword || isRegister ? "new-password" : "current-password"}
                 id="password"
                 name="password"
-                type="password"
                 aria-invalid={Boolean((isRegister || isLogin) && fieldErrors.password)}
                 aria-describedby={isRegister ? [!fieldErrors.password ? "password-hint" : "", fieldErrors.password ? "password-error" : ""].filter(Boolean).join(" ") : (isLogin || isResetPassword) && fieldErrors.password ? "password-error" : isResetPassword ? "password-hint" : undefined}
                 onChange={isRegister || isLogin ? () => setFieldErrors((current) => ({ ...current, password: undefined })) : undefined}
@@ -229,12 +261,11 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
               {(isRegister || isLogin) && fieldErrors.password && <FieldError id="password-error" message={fieldErrors.password} />}
             </div>}
             {isResetPassword && <div className="form-field">
-              <label htmlFor="confirm-password">Confirm password</label>
-              <input
+              <PasswordInput
+                label="Confirm password"
                 autoComplete="new-password"
                 id="confirm-password"
                 name="confirmPassword"
-                type="password"
                 minLength={8}
                 maxLength={128}
                 required
@@ -284,11 +315,6 @@ export default function AuthForm({ mode, action, invalidLink = false, initialNot
           </>}
         </aside>}
       </main>
-
-      {!isResetRequest && !isRegister && !isWorkerLogin && !isAdminLogin && <footer className="auth-footer">
-        <span>Workforce Attendance</span>
-        <Link href="/">Back to home</Link>
-      </footer>}
     </div>
   );
 }

@@ -20,6 +20,38 @@ vi.mock("@/app/actions/logout", () => ({
 afterEach(cleanup);
 
 describe("worker authentication form", () => {
+  it.each([
+    { mode: "login", fields: ["Password"] },
+    { mode: "admin-login", fields: ["Password"] },
+    { mode: "register", fields: ["Password"] },
+    { mode: "reset-password", fields: ["New password", "Confirm password"] },
+  ] as const)("toggles each password independently in $mode", async ({ mode, fields }) => {
+    const user = userEvent.setup();
+    const action = vi.fn();
+    render(<AuthForm mode={mode} action={action} />);
+
+    for (const field of fields) {
+      const input = screen.getByLabelText(field, { exact: true });
+      expect(input).toHaveAttribute("type", "password");
+      await user.type(input, "some-password");
+      await user.tab();
+      expect(screen.getByRole("button", { name: `Show ${field.toLowerCase()}` })).toHaveFocus();
+      await user.keyboard("{Enter}");
+
+      expect(input).toHaveAttribute("type", "text");
+      for (const otherField of fields.filter((name) => name !== field)) {
+        expect(screen.getByLabelText(otherField, { exact: true })).toHaveAttribute("type", "password");
+      }
+
+      await user.click(screen.getByRole("button", { name: `Hide ${field.toLowerCase()}` }));
+      expect(input).toHaveAttribute("type", "password");
+      expect(input).toHaveValue("some-password");
+    }
+
+    expect(action).not.toHaveBeenCalled();
+  });
+
+
   it("asks for worker registration details without exposing worker category", () => {
     render(<AuthForm mode="register" action={vi.fn()} />);
 
@@ -137,6 +169,24 @@ describe("worker authentication form", () => {
     await user.click(screen.getByRole("button", { name: /send reset link/i }));
 
     expect(await screen.findByRole("status")).toHaveTextContent(/if an account matches that email/i);
+  });
+
+  it.each([false, true])("offers floating navigation on the email reset page (invalid link: %s)", async (invalidLink) => {
+    const user = userEvent.setup();
+    render(<AuthForm mode="reset-password" action={vi.fn()} invalidLink={invalidLink} />);
+
+    expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+    expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show quick access actions" }));
+
+    const navigation = within(screen.getByRole("group", { name: "Page navigation" }));
+    expect(navigation.getByRole("link", { name: "Homepage" })).toHaveAttribute("href", "/");
+    expect(navigation.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+    expect(navigation.queryByRole("link", { name: "Register" })).not.toBeInTheDocument();
+    expect(navigation.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
+
+    await user.click(navigation.getByRole("button", { name: "Close quick access actions" }));
+    expect(navigation.queryByRole("link", { name: "Homepage" })).not.toBeInTheDocument();
   });
 
   it("submits matching replacement passwords to the update action", async () => {
